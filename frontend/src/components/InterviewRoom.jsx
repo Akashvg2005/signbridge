@@ -12,6 +12,8 @@ import {
   MessageSquare,
   Send,
   Volume2,
+  VolumeX,
+  Volume1,
   User,
   Briefcase,
   HelpCircle,
@@ -33,6 +35,12 @@ import {
 import { transcriptsApi, interviewsApi, systemApi } from '../api';
 import { WebRTCPeer } from '../utils/webrtc';
 import { acquireMediaStream } from '../utils/mediaStream';
+import {
+  playSpeakerTestChime,
+  createAudioLevelMeter,
+  isSpeechRecognitionSupported,
+  createSpeechRecognizer,
+} from '../utils/audioUtils';
 
 export default function InterviewRoom({ interview, currentUser, onEndInterview }) {
   const isCandidate = currentUser.role === 'candidate';
@@ -73,13 +81,23 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
   const [speechInput, setSpeechInput] = useState('');
   const [sending, setSending] = useState(false);
 
-  // Video Element Refs
+  // Video & Audio Element Refs
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
+  const remoteAudioRef = useRef(null);
   const streamRef = useRef(null);
   const remoteStreamRef = useRef(null);
   const peerRef = useRef(null);
   const transcriptsEndRef = useRef(null);
+  const speechRecognizerRef = useRef(null);
+
+  // Audio Pipeline & Hardware Verification States
+  const [localVolume, setLocalVolume] = useState(0); // 0 - 100
+  const [remoteVolume, setRemoteVolume] = useState(0); // 0 - 100
+  const [audioAutoplayBlocked, setAudioAutoplayBlocked] = useState(false);
+  const [speakerTesting, setSpeakerTesting] = useState(false);
+  const [speakerTestResult, setSpeakerTestResult] = useState(null); // 'playing' | 'success' | 'error'
+  const [isListeningSpeech, setIsListeningSpeech] = useState(false);
 
   // Timer Effect
   useEffect(() => {
@@ -152,6 +170,15 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
             remoteStreamRef.current = rStream;
             if (remoteVideoRef.current) {
               remoteVideoRef.current.srcObject = rStream;
+              remoteVideoRef.current.play().catch((err) => {
+                if (err.name === 'NotAllowedError') setAudioAutoplayBlocked(true);
+              });
+            }
+            if (remoteAudioRef.current) {
+              remoteAudioRef.current.srcObject = rStream;
+              remoteAudioRef.current.play().catch((err) => {
+                if (err.name === 'NotAllowedError') setAudioAutoplayBlocked(true);
+              });
             }
             setPeerConnected(true);
           },
@@ -175,6 +202,9 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
 
     return () => {
       mounted = false;
+      if (speechRecognizerRef.current) {
+        try { speechRecognizerRef.current.stop(); } catch (e) {}
+      }
       if (peerRef.current) {
         peerRef.current.close();
       }
@@ -185,14 +215,94 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
   }, [interview.id]);
 
   useEffect(() => {
-    if (remoteStreamRef.current && remoteVideoRef.current) {
-      remoteVideoRef.current.srcObject = remoteStreamRef.current;
+    if (remoteStreamRef.current) {
+      if (remoteVideoRef.current) {
+        remoteVideoRef.current.srcObject = remoteStreamRef.current;
+        remoteVideoRef.current.play().catch((err) => {
+          if (err.name === 'NotAllowedError') setAudioAutoplayBlocked(true);
+        });
+      }
+      if (remoteAudioRef.current) {
+        remoteAudioRef.current.srcObject = remoteStreamRef.current;
+        remoteAudioRef.current.play().catch((err) => {
+          if (err.name === 'NotAllowedError') setAudioAutoplayBlocked(true);
+        });
+      }
     }
   }, [peerConnected]);
+
+  // Live Microphone Activity (VU) Meter for Local Stream
+  useEffect(() => {
+    if (!streamRef.current) return;
+    const cleanup = createAudioLevelMeter(streamRef.current, (volume) => {
+      setLocalVolume(micActive ? volume : 0);
+    });
+    return cleanup;
+  }, [streamRef.current, micActive]);
+
+  // Live Audio Activity Meter for Remote Stream
+  useEffect(() => {
+    if (!remoteStreamRef.current) return;
+    const cleanup = createAudioLevelMeter(remoteStreamRef.current, (volume) => {
+      setRemoteVolume(volume);
+    });
+    return cleanup;
+  }, [remoteStreamRef.current, peerConnected]);
 
   useEffect(() => {
     transcriptsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcripts]);
+
+  // Unblock Autoplay Audio
+  const handleUnblockAudio = () => {
+    if (remoteAudioRef.current) remoteAudioRef.current.play().catch(() => {});
+    if (remoteVideoRef.current) remoteVideoRef.current.play().catch(() => {});
+    setAudioAutoplayBlocked(false);
+  };
+
+  // Test Speaker Chime
+  const handleTestSpeaker = async () => {
+    setSpeakerTesting(true);
+    setSpeakerTestResult('playing');
+    const ok = await playSpeakerTestChime();
+    setSpeakerTesting(false);
+    setSpeakerTestResult(ok ? 'success' : 'error');
+    setTimeout(() => setSpeakerTestResult(null), 3500);
+  };
+
+  // Interviewer Speech-To-Text Voice Recognition
+  const toggleSpeechRecognition = () => {
+    if (isListeningSpeech) {
+      speechRecognizerRef.current?.stop();
+      setIsListeningSpeech(false);
+    } else {
+      if (!isSpeechRecognitionSupported()) {
+        alert('Web Speech Recognition is not supported by your browser. You can type directly in the caption input.');
+        return;
+      }
+      const recognizer = createSpeechRecognizer({
+        onResult: (text) => {
+          setSpeechInput(text);
+        },
+        onError: (err) => {
+          console.warn('Speech recognition error:', err);
+          setIsListeningSpeech(false);
+        },
+        onEnd: () => {
+          setIsListeningSpeech(false);
+        },
+      });
+      if (recognizer) {
+        speechRecognizerRef.current = recognizer;
+        try {
+          recognizer.start();
+          setIsListeningSpeech(true);
+        } catch (e) {
+          console.warn('Could not start speech recognition:', e);
+        }
+      }
+    }
+  };
 
   // Mic Toggle
   const handleToggleMic = () => {
@@ -403,6 +513,24 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
 
           <button
             type="button"
+            onClick={handleTestSpeaker}
+            disabled={speakerTesting}
+            className="glass-btn"
+            title="Test speaker output by playing a melodic chime"
+            style={{
+              padding: '7px 12px',
+              fontSize: '12px',
+              background: speakerTestResult === 'success' ? 'rgba(16, 185, 129, 0.2)' : undefined,
+              color: speakerTestResult === 'success' ? '#6ee7b7' : undefined,
+              borderColor: speakerTestResult === 'success' ? 'rgba(52, 211, 153, 0.5)' : undefined
+            }}
+          >
+            <Volume2 size={13} color={speakerTestResult === 'success' ? '#10b981' : '#88b8ba'} />
+            <span>{speakerTesting ? 'Chime...' : speakerTestResult === 'success' ? 'Speaker OK' : 'Test Speaker'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleOpenSecondTab}
             className="glass-btn glass-btn-primary"
             title="Open second tab to test peer video"
@@ -413,6 +541,69 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
           </button>
         </div>
       </header>
+
+      {/* Dedicated Remote Audio Playback Element */}
+      <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: 'none' }} />
+
+      {/* Autoplay Audio Blocked Recovery Banner */}
+      {audioAutoplayBlocked && (
+        <div className="fade-in" style={{
+          background: 'rgba(185, 28, 28, 0.92)',
+          border: '1px solid rgba(254, 202, 202, 0.5)',
+          color: '#ffffff',
+          padding: '10px 18px',
+          borderRadius: '12px',
+          marginBottom: '14px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+          fontSize: '13px',
+          fontWeight: '700'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <VolumeX size={16} />
+            <span>Incoming speaker audio is paused by browser autoplay policy.</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleUnblockAudio}
+            style={{
+              background: '#ffffff',
+              color: '#b91c1c',
+              border: 'none',
+              padding: '5px 14px',
+              borderRadius: '8px',
+              fontWeight: '800',
+              cursor: 'pointer',
+              fontSize: '12px'
+            }}
+          >
+            Click to Unmute Sound
+          </button>
+        </div>
+      )}
+
+      {/* Speaker Test Confirmation Banner */}
+      {speakerTestResult === 'success' && (
+        <div className="fade-in" style={{
+          background: 'rgba(6, 78, 59, 0.85)',
+          border: '1px solid rgba(52, 211, 153, 0.4)',
+          color: '#a7f3d0',
+          padding: '8px 16px',
+          borderRadius: '10px',
+          marginBottom: '14px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          fontSize: '12px',
+          fontWeight: '600'
+        }}>
+          <Check size={14} color="#34d399" />
+          <span>Melodic chime played! If you heard two tones, your speaker hardware is operating properly.</span>
+        </div>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           2. ACTIVE QUESTION BANNER (Prominently visible to both)
@@ -616,10 +807,34 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
                 {isCandidate ? (
                   micActive ? <Mic size={13} color="#6ee7b7" /> : <MicOff size={13} color="#ef4444" />
                 ) : (
-                  <Mic size={13} color="#6ee7b7" />
+                  <Mic size={13} color={peerConnected ? '#6ee7b7' : '#94a3b8'} />
                 )}
+                {/* Audio VU Activity Equalizer */}
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: '11px' }}>
+                  <span style={{
+                    width: '2px',
+                    height: `${Math.max(3, Math.min(11, (((isCandidate ? localVolume : remoteVolume) * (isCandidate ? (micActive ? 1 : 0) : 1)) / 100) * 11))}px`,
+                    background: (isCandidate ? micActive : peerConnected) ? '#34d399' : '#94a3b8',
+                    borderRadius: '1px',
+                    transition: 'height 0.08s ease'
+                  }} />
+                  <span style={{
+                    width: '2px',
+                    height: `${Math.max(3, Math.min(13, (((isCandidate ? localVolume : remoteVolume) * (isCandidate ? (micActive ? 1 : 0) : 1)) / 100) * 13))}px`,
+                    background: (isCandidate ? micActive : peerConnected) ? '#34d399' : '#94a3b8',
+                    borderRadius: '1px',
+                    transition: 'height 0.08s ease'
+                  }} />
+                  <span style={{
+                    width: '2px',
+                    height: `${Math.max(3, Math.min(15, (((isCandidate ? localVolume : remoteVolume) * (isCandidate ? (micActive ? 1 : 0) : 1)) / 100) * 15))}px`,
+                    background: (isCandidate ? micActive : peerConnected) ? '#34d399' : '#94a3b8',
+                    borderRadius: '1px',
+                    transition: 'height 0.08s ease'
+                  }} />
+                </div>
                 <span>
-                  {isCandidate ? 'You (Candidate • ISL)' : `Candidate: ${interview.candidate?.user?.full_name || 'Rahul Verma'}`}
+                  {isCandidate ? 'You (Candidate • ISL)' : `Candidate: ${interview.candidate?.user?.full_name || 'Candidate'}`}
                 </span>
               </div>
 
@@ -762,10 +977,34 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
                 {isInterviewer ? (
                   micActive ? <Mic size={13} color="#6ee7b7" /> : <MicOff size={13} color="#ef4444" />
                 ) : (
-                  <Mic size={13} color="#6ee7b7" />
+                  <Mic size={13} color={peerConnected ? '#6ee7b7' : '#94a3b8'} />
                 )}
+                {/* Audio VU Activity Equalizer */}
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: '11px' }}>
+                  <span style={{
+                    width: '2px',
+                    height: `${Math.max(3, Math.min(11, (((isInterviewer ? localVolume : remoteVolume) * (isInterviewer ? (micActive ? 1 : 0) : 1)) / 100) * 11))}px`,
+                    background: (isInterviewer ? micActive : peerConnected) ? '#34d399' : '#94a3b8',
+                    borderRadius: '1px',
+                    transition: 'height 0.08s ease'
+                  }} />
+                  <span style={{
+                    width: '2px',
+                    height: `${Math.max(3, Math.min(13, (((isInterviewer ? localVolume : remoteVolume) * (isInterviewer ? (micActive ? 1 : 0) : 1)) / 100) * 13))}px`,
+                    background: (isInterviewer ? micActive : peerConnected) ? '#34d399' : '#94a3b8',
+                    borderRadius: '1px',
+                    transition: 'height 0.08s ease'
+                  }} />
+                  <span style={{
+                    width: '2px',
+                    height: `${Math.max(3, Math.min(15, (((isInterviewer ? localVolume : remoteVolume) * (isInterviewer ? (micActive ? 1 : 0) : 1)) / 100) * 15))}px`,
+                    background: (isInterviewer ? micActive : peerConnected) ? '#34d399' : '#94a3b8',
+                    borderRadius: '1px',
+                    transition: 'height 0.08s ease'
+                  }} />
+                </div>
                 <span>
-                  {isInterviewer ? 'You (Interviewer)' : `Interviewer: ${interview.interviewer?.user?.full_name || 'Sarah Chen'}`}
+                  {isInterviewer ? 'You (Interviewer)' : `Interviewer: ${interview.interviewer?.user?.full_name || 'Technical Interviewer'}`}
                 </span>
               </div>
 
@@ -1116,22 +1355,45 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
                         resize: 'none'
                       }}
                     />
-                    <button
-                      type="button"
-                      disabled={sending || !speechInput.trim()}
-                      onClick={() => handleSendSpeechCaption()}
-                      className="glass-btn glass-btn-primary"
-                      style={{
-                        padding: '10px 16px',
-                        borderRadius: '10px',
-                        fontSize: '13px',
-                        fontWeight: '700',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <Send size={14} />
-                      <span>Broadcast Caption</span>
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={toggleSpeechRecognition}
+                        className={`glass-btn ${isListeningSpeech ? 'glass-btn-primary' : ''}`}
+                        title="Dictate question using your microphone"
+                        style={{
+                          flex: 1,
+                          padding: '10px 14px',
+                          borderRadius: '10px',
+                          fontSize: '12px',
+                          fontWeight: '700',
+                          justifyContent: 'center',
+                          background: isListeningSpeech ? 'rgba(239, 68, 68, 0.9)' : undefined,
+                          borderColor: isListeningSpeech ? '#ef4444' : undefined
+                        }}
+                      >
+                        <Mic size={14} color={isListeningSpeech ? '#ffffff' : '#88b8ba'} />
+                        <span>{isListeningSpeech ? 'Listening...' : 'Voice Dictate'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={sending || !speechInput.trim()}
+                        onClick={() => handleSendSpeechCaption()}
+                        className="glass-btn glass-btn-primary"
+                        style={{
+                          flex: 1.4,
+                          padding: '10px 16px',
+                          borderRadius: '10px',
+                          fontSize: '13px',
+                          fontWeight: '700',
+                          justifyContent: 'center'
+                        }}
+                      >
+                        <Send size={14} />
+                        <span>Broadcast Caption</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Quick Interviewer Prompts */}
@@ -1230,27 +1492,66 @@ export default function InterviewRoom({ interview, currentUser, onEndInterview }
         borderRadius: '40px',
         boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7)'
       }}>
-        {/* Mic Toggle Button */}
-        <button
-          type="button"
-          onClick={handleToggleMic}
-          title={micActive ? 'Turn off microphone' : 'Turn on microphone'}
-          style={{
-            width: '46px',
-            height: '46px',
-            borderRadius: '50%',
-            border: `1px solid ${!micActive ? '#ef4444' : 'rgba(136, 184, 186, 0.4)'}`,
-            background: !micActive ? 'rgba(239, 68, 68, 0.9)' : 'rgba(20, 62, 66, 0.75)',
-            color: '#ffffff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            transition: 'all 0.2s'
-          }}
-        >
-          {micActive ? <Mic size={20} /> : <MicOff size={20} />}
-        </button>
+        {/* Mic Toggle Button with Real-Time VU Indicator */}
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={handleToggleMic}
+            title={micActive ? 'Turn off microphone' : 'Turn on microphone'}
+            style={{
+              width: '46px',
+              height: '46px',
+              borderRadius: '50%',
+              border: `1px solid ${!micActive ? '#ef4444' : localVolume > 15 ? '#10b981' : 'rgba(136, 184, 186, 0.4)'}`,
+              background: !micActive ? 'rgba(239, 68, 68, 0.9)' : localVolume > 15 ? 'rgba(16, 185, 129, 0.35)' : 'rgba(20, 62, 66, 0.75)',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              boxShadow: localVolume > 15 && micActive ? '0 0 14px rgba(16, 185, 129, 0.6)' : undefined
+            }}
+          >
+            {micActive ? <Mic size={20} /> : <MicOff size={20} />}
+          </button>
+          {micActive && (
+            <div style={{
+              position: 'absolute',
+              top: '-6px',
+              right: '-3px',
+              display: 'flex',
+              alignItems: 'flex-end',
+              gap: '1.5px',
+              background: 'rgba(5, 20, 23, 0.95)',
+              borderRadius: '6px',
+              padding: '2px 4px',
+              border: '1px solid rgba(136, 184, 186, 0.3)'
+            }}>
+              <span style={{
+                width: '2px',
+                height: `${Math.max(3, Math.min(9, (localVolume / 100) * 9))}px`,
+                background: '#10b981',
+                borderRadius: '1px',
+                transition: 'height 0.08s ease'
+              }} />
+              <span style={{
+                width: '2px',
+                height: `${Math.max(3, Math.min(11, (localVolume / 100) * 11))}px`,
+                background: '#10b981',
+                borderRadius: '1px',
+                transition: 'height 0.08s ease'
+              }} />
+              <span style={{
+                width: '2px',
+                height: `${Math.max(3, Math.min(13, (localVolume / 100) * 13))}px`,
+                background: '#10b981',
+                borderRadius: '1px',
+                transition: 'height 0.08s ease'
+              }} />
+            </div>
+          )}
+        </div>
 
         {/* Camera Toggle Button */}
         <button

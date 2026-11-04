@@ -26,6 +26,7 @@ export default function InterviewerDashboard({ user, onJoinInterview, onViewResu
   const [showScheduleForm, setShowScheduleForm] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [selectedCandidateId, setSelectedCandidateId] = useState('');
+  const [candidateSearch, setCandidateSearch] = useState('');
   const [scheduledStart, setScheduledStart] = useState('');
   const [duration, setDuration] = useState(45);
   const [notes, setNotes] = useState('');
@@ -35,6 +36,7 @@ export default function InterviewerDashboard({ user, onJoinInterview, onViewResu
   ]);
   const [newQuestionInput, setNewQuestionInput] = useState('');
   const [formError, setFormError] = useState(null);
+  const [scheduleSuccessMsg, setScheduleSuccessMsg] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -57,11 +59,20 @@ export default function InterviewerDashboard({ user, onJoinInterview, onViewResu
         interviewerId = matching?.id || interviewersRes[0].id;
       }
 
+      // Sort candidates: real user emails first, test generated emails last, then by full_name
+      const sortedCandidates = [...candidatesRes].sort((a, b) => {
+        const aIsTest = /^[a-z]+\.[a-f0-9]{6}@/i.test(a.user?.email || '');
+        const bIsTest = /^[a-z]+\.[a-f0-9]{6}@/i.test(b.user?.email || '');
+        if (aIsTest && !bIsTest) return 1;
+        if (!aIsTest && bIsTest) return -1;
+        return (a.user?.full_name || '').localeCompare(b.user?.full_name || '');
+      });
+
       setProfile(meRes?.profile ? { ...meRes.profile, interviewer_id: interviewerId || meRes.profile.interviewer_id } : { interviewer_id: interviewerId });
       setInterviews(interviewsRes);
-      setCandidates(candidatesRes);
-      if (candidatesRes.length > 0 && !selectedCandidateId) {
-        setSelectedCandidateId(candidatesRes[0].id);
+      setCandidates(sortedCandidates);
+      if (sortedCandidates.length > 0 && !selectedCandidateId) {
+        setSelectedCandidateId(sortedCandidates[0].id);
       }
     } catch (err) {
       console.error('Failed to load interviewer dashboard:', err);
@@ -102,6 +113,7 @@ export default function InterviewerDashboard({ user, onJoinInterview, onViewResu
         throw new Error('Could not find active interviewer profile. Please verify your interviewer account.');
       }
 
+      const targetCandidate = candidates.find((c) => c.id === selectedCandidateId);
       const payload = {
         title: newTitle || 'Full Stack Engineer Assessment',
         candidate_id: selectedCandidateId,
@@ -116,6 +128,10 @@ export default function InterviewerDashboard({ user, onJoinInterview, onViewResu
       setShowScheduleForm(false);
       setNewTitle('');
       setNotes('');
+      setScheduleSuccessMsg(
+        `Interview "${payload.title}" successfully scheduled for ${targetCandidate?.user?.full_name || 'Candidate'} (${targetCandidate?.user?.email || 'email'}). The invitation is now live on their candidate portal.`
+      );
+      setTimeout(() => setScheduleSuccessMsg(null), 9000);
       await loadDashboardData();
     } catch (err) {
       setFormError(err.message || 'Failed to schedule interview');
@@ -137,6 +153,25 @@ export default function InterviewerDashboard({ user, onJoinInterview, onViewResu
 
   return (
     <div className="fade-in" style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 16px' }}>
+      {scheduleSuccessMsg && (
+        <div className="fade-in" style={{
+          background: 'rgba(6, 78, 59, 0.88)',
+          border: '1px solid rgba(52, 211, 153, 0.5)',
+          color: '#a7f3d0',
+          padding: '14px 20px',
+          borderRadius: '12px',
+          marginBottom: '20px',
+          fontSize: '14px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)'
+        }}>
+          <CheckCircle2 size={18} color="#34d399" />
+          <span style={{ fontWeight: '600' }}>{scheduleSuccessMsg}</span>
+        </div>
+      )}
+
       {/* Frosted Forest Spruce Hero Glass Banner */}
       <div className="glass-panel" style={{
         padding: '30px 34px',
@@ -280,9 +315,37 @@ export default function InterviewerDashboard({ user, onJoinInterview, onViewResu
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', color: '#c2dcdd', fontWeight: '700', marginBottom: '6px' }}>
-                  Select DHH Candidate
-                </label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '13px', color: '#c2dcdd', fontWeight: '700' }}>
+                    Select Target Candidate
+                  </label>
+                  <span style={{ fontSize: '11px', color: '#88a9ab' }}>
+                    {candidates.filter((c) => {
+                      if (!candidateSearch.trim()) return true;
+                      const q = candidateSearch.toLowerCase();
+                      return (
+                        (c.user?.full_name || '').toLowerCase().includes(q) ||
+                        (c.user?.email || '').toLowerCase().includes(q)
+                      );
+                    }).length} candidate(s)
+                  </span>
+                </div>
+
+                <input
+                  type="text"
+                  placeholder="Filter candidate by name or email (e.g. akash, nithya)..."
+                  value={candidateSearch}
+                  onChange={(e) => setCandidateSearch(e.target.value)}
+                  className="glass-input"
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                    marginBottom: '8px'
+                  }}
+                />
+
                 <select
                   value={selectedCandidateId}
                   onChange={(e) => setSelectedCandidateId(e.target.value)}
@@ -294,12 +357,44 @@ export default function InterviewerDashboard({ user, onJoinInterview, onViewResu
                     fontSize: '14px'
                   }}
                 >
-                  {candidates.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.user?.full_name || 'Candidate'} ({c.user?.email || 'email'})
-                    </option>
-                  ))}
+                  {candidates
+                    .filter((c) => {
+                      if (!candidateSearch.trim()) return true;
+                      const q = candidateSearch.toLowerCase();
+                      return (
+                        (c.user?.full_name || '').toLowerCase().includes(q) ||
+                        (c.user?.email || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.user?.full_name || 'Candidate'} — {c.user?.email} (Mode: {c.preferred_communication_mode?.toUpperCase() || 'ISL'})
+                      </option>
+                    ))}
                 </select>
+
+                {(() => {
+                  const sel = candidates.find((c) => c.id === selectedCandidateId);
+                  if (!sel) return null;
+                  return (
+                    <div style={{
+                      marginTop: '8px',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      background: 'rgba(16, 52, 56, 0.55)',
+                      border: '1px solid rgba(52, 211, 153, 0.3)',
+                      fontSize: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}>
+                      <CheckCircle2 size={14} color="#6ee7b7" />
+                      <div>
+                        <strong style={{ color: '#ffffff' }}>Target:</strong> {sel.user?.full_name} (<code>{sel.user?.email}</code>)
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div>

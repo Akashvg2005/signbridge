@@ -4,7 +4,10 @@ import { interviewsApi, authApi, systemApi, usersApi } from '../api';
 
 export default function CandidateDashboard({ user, onJoinInterview, onViewResults }) {
   const [profile, setProfile] = useState(null);
+  const [candidateId, setCandidateId] = useState(null);
   const [interviews, setInterviews] = useState([]);
+  const [allInterviewsList, setAllInterviewsList] = useState([]);
+  const [showPracticeSessions, setShowPracticeSessions] = useState(false);
   const [signClasses, setSignClasses] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -18,33 +21,31 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
         interviewsApi.list().catch(() => []),
       ]);
 
-      let candidateId = meRes?.profile?.candidate_id;
-      if (!candidateId && candidatesRes?.length > 0) {
+      let cid = meRes?.profile?.candidate_id;
+      if (!cid && candidatesRes?.length > 0) {
         const matching = candidatesRes.find((c) => c.user_id === user.id);
-        candidateId = matching?.id;
+        cid = matching?.id;
       }
+      setCandidateId(cid);
 
       if (meRes?.profile) {
         setProfile(meRes.profile);
-      } else if (candidateId) {
-        setProfile({ candidate_id: candidateId });
+      } else if (cid) {
+        setProfile({ candidate_id: cid });
       }
 
-      // Filter interviews for this candidate
-      let list = allInterviews.filter(
+      setAllInterviewsList(allInterviews);
+
+      // Strictly filter interviews targeted for THIS candidate account
+      const targeted = allInterviews.filter(
         (i) =>
-          i.candidate_id === candidateId ||
-          i.candidate?.id === candidateId ||
-          i.candidate?.user_id === user.id ||
+          (cid && i.candidate_id === cid) ||
+          (cid && i.candidate?.id === cid) ||
+          (user.id && i.candidate?.user_id === user.id) ||
           (user.email && i.candidate?.user?.email?.toLowerCase() === user.email.toLowerCase())
       );
 
-      // If no interviews assigned specifically to this candidate, show all interviews for testing
-      if (list.length === 0 && allInterviews.length > 0) {
-        list = allInterviews;
-      }
-
-      setInterviews(list);
+      setInterviews(targeted);
       setSignClasses(signsRes);
     } catch (err) {
       console.error('Failed to load candidate dashboard:', err);
@@ -221,13 +222,18 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
 
       {/* Scheduled Interviews Section */}
       <div className="glass-panel" style={{ padding: '30px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
-            <h2 style={{ fontSize: '19px', fontWeight: '800', color: '#f0f7f7', margin: 0 }}>
-              Scheduled Video Interview Sessions
-            </h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <h2 style={{ fontSize: '19px', fontWeight: '800', color: '#f0f7f7', margin: 0 }}>
+                Your Scheduled Video Interviews
+              </h2>
+              <span className="glass-pill pill-dark" style={{ fontSize: '11px' }}>
+                {user.email}
+              </span>
+            </div>
             <p style={{ color: '#88a9ab', fontSize: '13px', margin: '4px 0 0' }}>
-              Join your video room when your interviewer is ready.
+              Sessions scheduled specifically for your candidate profile.
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -241,8 +247,12 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
               <RotateCw size={13} />
               <span>Refresh</span>
             </button>
-            <span className="glass-pill pill-dark">
-              {interviews.length} Available
+            <span className="glass-pill pill-dark" style={{
+              background: interviews.length > 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(100, 116, 139, 0.2)',
+              color: interviews.length > 0 ? '#6ee7b7' : '#94a3b8',
+              border: `1px solid ${interviews.length > 0 ? 'rgba(52, 211, 153, 0.4)' : 'rgba(148, 163, 184, 0.3)'}`
+            }}>
+              {interviews.length} Scheduled For You
             </span>
           </div>
         </div>
@@ -253,8 +263,39 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
             <div>Loading interview sessions...</div>
           </div>
         ) : interviews.length === 0 ? (
-          <div style={{ color: '#88a9ab', textAlign: 'center', padding: '36px' }}>
-            No scheduled interviews found.
+          <div style={{
+            textAlign: 'center',
+            padding: '36px 20px',
+            background: 'rgba(6, 22, 25, 0.55)',
+            borderRadius: '16px',
+            border: '1px dashed rgba(136, 184, 186, 0.3)'
+          }}>
+            <Calendar size={36} color="#88b8ba" style={{ marginBottom: '12px', opacity: 0.8 }} />
+            <div style={{ fontSize: '16px', fontWeight: '800', color: '#f0f7f7' }}>
+              No Interviews Scheduled Yet for Your Account
+            </div>
+            <p style={{ color: '#88a9ab', fontSize: '13px', maxWidth: '520px', margin: '8px auto 16px', lineHeight: '1.5' }}>
+              Interviews created specifically for <strong>{user.full_name}</strong> (<code>{user.email}</code>) will appear here as soon as scheduled by an interviewer.
+            </p>
+            <div style={{ fontSize: '12px', color: '#c2dcdd', marginBottom: '20px' }}>
+              Your Candidate ID: <code style={{ color: '#ffffff', background: 'rgba(5, 21, 23, 0.8)', padding: '2px 8px', borderRadius: '4px' }}>{candidateId || user.id}</code>
+            </div>
+
+            {allInterviewsList.length > 0 && (
+              <div style={{ borderTop: '1px solid rgba(136, 184, 186, 0.15)', paddingTop: '16px', marginTop: '16px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowPracticeSessions(!showPracticeSessions)}
+                  className="glass-btn"
+                  style={{ fontSize: '12px', padding: '8px 16px', margin: '0 auto' }}
+                >
+                  <Sparkles size={13} color="#88b8ba" />
+                  <span>
+                    {showPracticeSessions ? 'Hide Practice Sessions' : `Explore Practice/Demo Sessions (${allInterviewsList.length})`}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -271,7 +312,7 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
                   alignItems: 'center',
                   flexWrap: 'wrap',
                   gap: '16px',
-                  border: '1px solid rgba(136, 184, 186, 0.24)',
+                  border: '1px solid rgba(52, 211, 153, 0.35)',
                   boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)'
                 }}
               >
@@ -280,14 +321,17 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
                     <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#f0f7f7', margin: 0 }}>
                       {interview.title}
                     </h3>
+                    <span className="glass-pill pill-dark" style={{ background: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7', border: '1px solid rgba(52, 211, 153, 0.4)' }}>
+                      <span className="pulse-dot" style={{ background: '#10b981' }} />
+                      Scheduled For You
+                    </span>
                     <span className="glass-pill pill-dark">
-                      <span className="pulse-dot" />
                       {interview.status}
                     </span>
                   </div>
 
                   <div style={{ fontSize: '13px', color: '#c2dcdd', marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
-                    <span>Interviewer: <strong style={{ color: '#ffffff' }}>{interview.interviewer?.user?.full_name || 'Sarah Chen'}</strong></span>
+                    <span>Interviewer: <strong style={{ color: '#ffffff' }}>{interview.interviewer?.user?.full_name || 'Technical Interviewer'}</strong></span>
                     <span>Duration: <strong style={{ color: '#ffffff' }}>{interview.duration_minutes} min</strong></span>
                     <span>Room: <code style={{ color: '#ffffff', background: 'rgba(5, 21, 23, 0.8)', border: '1px solid rgba(136, 184, 186, 0.3)', padding: '2px 8px', borderRadius: '6px', fontWeight: '700', fontFamily: 'monospace' }}>{interview.meeting_room_id}</code></span>
                   </div>
@@ -331,6 +375,52 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Practice / Demo Sessions Drawer (Only shown when explicitly toggled by user) */}
+        {showPracticeSessions && allInterviewsList.length > 0 && (
+          <div style={{ marginTop: '24px', borderTop: '1px solid rgba(136, 184, 186, 0.2)', paddingTop: '20px' }}>
+            <div style={{ fontSize: '13px', fontWeight: '800', color: '#c5e2e3', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sparkles size={15} color="#88b8ba" />
+              <span>Available Demo & Practice Sessions (for audio, speaker & camera test)</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {allInterviewsList.map((interview) => (
+                <div
+                  key={`practice_${interview.id}`}
+                  className="glass-panel"
+                  style={{
+                    padding: '12px 18px',
+                    borderRadius: '10px',
+                    background: 'rgba(8, 28, 31, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    border: '1px solid rgba(136, 184, 186, 0.18)'
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: '700', color: '#f0f7f7', fontSize: '14px' }}>
+                      {interview.title}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#88a9ab', marginTop: '2px' }}>
+                      Room: <code>{interview.meeting_room_id}</code> • Candidate: {interview.candidate?.user?.email || interview.candidate_id}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onJoinInterview(interview)}
+                    className="glass-btn glass-btn-primary"
+                    style={{ padding: '6px 14px', fontSize: '12px' }}
+                  >
+                    <Video size={13} />
+                    <span>Practice in Room</span>
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

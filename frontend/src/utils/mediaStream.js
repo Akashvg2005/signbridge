@@ -10,7 +10,7 @@ export async function acquireMediaStream({
   role = 'Candidate',
   preferWebcam = true,
 } = {}) {
-  // 1. Try physical webcam and microphone
+  // 1. Try physical webcam and microphone with AEC, noise suppression, and AGC
   if (preferWebcam && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -19,24 +19,45 @@ export async function acquireMediaStream({
           height: { ideal: 480 },
           facingMode: 'user',
         },
-        audio: true,
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
       });
       return { stream, isVirtual: false };
     } catch (err) {
       console.warn(
-        `Physical media acquisition failed (${err.name}: ${err.message}). Falling back to synthetic media stream for WebRTC tab-to-tab session.`
+        `Full physical media acquisition failed (${err.name}: ${err.message}). Attempting audio-only with synthetic video...`
       );
     }
   }
 
-  // 2. Synthetic stream fallback (for 2nd tab or environment without camera)
+  // 1b. If video is in contention (e.g. Tab 1 has webcam lock), try acquiring real physical microphone alone!
+  let physicalAudioTrack = null;
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    try {
+      const audioStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      physicalAudioTrack = audioStream.getAudioTracks()[0] || null;
+    } catch (audioErr) {
+      console.warn('Physical microphone acquisition also unavailable:', audioErr.message);
+    }
+  }
+
+  // 2. Synthetic stream fallback (combined with real microphone track if available)
   return {
-    stream: createSyntheticStream(userName, role),
+    stream: createSyntheticStream(userName, role, physicalAudioTrack),
     isVirtual: true,
   };
 }
 
-export function createSyntheticStream(userName, role) {
+export function createSyntheticStream(userName, role, existingAudioTrack = null) {
   const canvas = document.createElement('canvas');
   canvas.width = 640;
   canvas.height = 480;
@@ -87,7 +108,11 @@ export function createSyntheticStream(userName, role) {
 
     ctx.font = '13px -apple-system, sans-serif';
     ctx.fillStyle = '#88b8ba';
-    ctx.fillText(`${role.toUpperCase()} • WebRTC Live Stream`, 320, 335);
+    ctx.fillText(
+      `${role.toUpperCase()} • ${existingAudioTrack ? 'Real Mic + Test Video' : 'WebRTC Test Stream'}`,
+      320,
+      335
+    );
 
     requestAnimationFrame(draw);
   };
@@ -95,23 +120,25 @@ export function createSyntheticStream(userName, role) {
 
   const videoStream = canvas.captureStream ? canvas.captureStream(30) : null;
 
-  // Generate synthetic silent audio track for WebRTC audio transport
-  let audioTrack = null;
-  try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (AudioContext) {
-      const audioCtx = new AudioContext();
-      const osc = audioCtx.createOscillator();
-      const dst = audioCtx.createMediaStreamDestination();
-      const gain = audioCtx.createGain();
-      gain.gain.value = 0.001; // Silent carrier for WebRTC audio packetization
-      osc.connect(gain);
-      gain.connect(dst);
-      osc.start();
-      audioTrack = dst.stream.getAudioTracks()[0];
+  // Use real physical audio track if passed, or synthesize silent audio carrier
+  let audioTrack = existingAudioTrack;
+  if (!audioTrack) {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        const audioCtx = new AudioContext();
+        const osc = audioCtx.createOscillator();
+        const dst = audioCtx.createMediaStreamDestination();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.001; // Silent carrier for WebRTC audio packetization
+        osc.connect(gain);
+        gain.connect(dst);
+        osc.start();
+        audioTrack = dst.stream.getAudioTracks()[0];
+      }
+    } catch (e) {
+      console.warn('AudioContext generation failed:', e);
     }
-  } catch (e) {
-    console.warn('AudioContext generation failed:', e);
   }
 
   const combinedStream = new MediaStream();
