@@ -1,23 +1,398 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color-scheme: light dark;
-  color: #0f172a;
-  background-color: #f8fafc;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Misty Alpine Forest Palette (Extracted from Mountain Landscape) */
+  --color-pine-deep: #041416;
+  --color-pine-dark: #071f22;
+  --color-spruce-mid: #143e42;
+  --color-forest-teal: #1d565b;
+  --color-mist-teal: #4b8588;
+  --color-sage-light: #88b8ba;
+  --color-seafoam-frost: #c5e2e3;
+  --color-pure-frost: #f0f7f7;
+
+  --text-main: #f0f7f7;
+  --text-secondary: #c2dcdd;
+  --text-muted: #88a9ab;
+
+  /* Frosted Forest Liquid Glass Tokens */
+  --glass-bg: rgba(7, 27, 30, 0.68);
+  --glass-bg-subtle: rgba(11, 38, 42, 0.55);
+  --glass-bg-card: rgba(8, 30, 33, 0.82);
+  --glass-border: rgba(136, 184, 186, 0.24);
+  --glass-border-subtle: rgba(136, 184, 186, 0.15);
+  --glass-border-hover: rgba(197, 226, 227, 0.55);
+
+  --glass-specular: inset 0 1px 1px 0 rgba(240, 247, 247, 0.22), inset 0 -1px 1px 0 rgba(0, 0, 0, 0.2);
+  --glass-shadow: 0 20px 48px -12px rgba(2, 10, 11, 0.6), 0 2px 6px -1px rgba(2, 10, 11, 0.4);
+  --glass-shadow-hover: 0 26px 56px -10px rgba(2, 10, 11, 0.75), 0 0 0 1.5px rgba(136, 184, 186, 0.4);
+  --blur-amount: 24px;
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  font-family: var(--font-main);
 }
 
 body {
   min-height: 100vh;
+  background-color: var(--color-pine-deep);
+  color: var(--text-main);
+  overflow-x: hidden;
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* Atmospheric Mountain Landscape Background */
+.ambient-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-image: url('/background.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  z-index: 0;
+  pointer-events: none;
+  transform: scale(1.02);
+}
+
+/* Rich Atmospheric Mist & Vignette Overlay */
+.ambient-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: radial-gradient(ellipse at 50% 20%, rgba(20, 62, 66, 0.28) 0%, rgba(4, 18, 20, 0.75) 100%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Subtle Misty Light Beams */
+.liquid-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.liquid-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  animation: floatOrb 28s ease-in-out infinite alternate;
+}
+
+/* Atmospheric Sunlight Shaft */
+.liquid-orb-1 {
+  top: -10%;
+  left: 20%;
+  width: 720px;
+  height: 720px;
+  background: radial-gradient(circle, rgba(197, 226, 227, 0.22) 0%, rgba(75, 133, 136, 0.12) 50%, transparent 80%);
+  opacity: 0.8;
+}
+
+/* Deep Mountain Silhouette Vapor */
+.liquid-orb-2 {
+  bottom: -15%;
+  right: 5%;
+  width: 750px;
+  height: 750px;
+  background: radial-gradient(circle, rgba(4, 20, 22, 0.6) 0%, rgba(7, 31, 34, 0.3) 50%, transparent 80%);
+  opacity: 0.9;
+  animation-duration: 34s;
+  animation-delay: -6s;
+}
+
+/* Pine Green Ridge Glow */
+.liquid-orb-3 {
+  top: 35%;
+  right: 15%;
+  width: 580px;
+  height: 580px;
+  background: radial-gradient(circle, rgba(29, 86, 91, 0.25) 0%, rgba(20, 62, 66, 0.1) 60%, transparent 80%);
+  opacity: 0.7;
+  animation-duration: 40s;
+  animation-delay: -12s;
+}
+
+/* Cool Mist Vapor */
+.liquid-orb-4 {
+  bottom: 15%;
+  left: 10%;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(136, 184, 186, 0.15) 0%, transparent 75%);
+  opacity: 0.65;
+  animation-duration: 32s;
+  animation-delay: -18s;
+}
+
+@keyframes floatOrb {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate(45px, 30px) scale(1.06) rotate(180deg);
+  }
+  100% {
+    transform: translate(-30px, 50px) scale(0.96) rotate(360deg);
+  }
+}
+
+/* Frosted Forest Glass Panel */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-amount)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+  border-radius: 18px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  z-index: 1;
+  color: var(--text-main);
+}
+
+/* Inverted Deep Spruce Hero Glass Panel */
+.glass-panel-dark {
+  background: rgba(4, 17, 19, 0.84) !important;
+  backdrop-filter: blur(var(--blur-amount)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(170%);
+  border: 1px solid rgba(136, 184, 186, 0.32) !important;
+  box-shadow: 0 24px 56px -12px rgba(2, 8, 9, 0.7), inset 0 1px 0 rgba(240, 247, 247, 0.25) !important;
+  border-radius: 18px;
+  color: #ffffff !important;
+  position: relative;
+  z-index: 1;
+}
+
+.glass-card-interactive {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-hover) !important;
+  box-shadow: var(--glass-shadow-hover), var(--glass-specular) !important;
+}
+
+/* Frosted Glass Buttons (Silky Smooth Blur) */
+.glass-btn {
+  background: rgba(14, 46, 50, 0.6) !important;
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(136, 184, 186, 0.28) !important;
+  box-shadow: 0 4px 14px rgba(2, 10, 11, 0.35), inset 0 1px 0 rgba(240, 247, 247, 0.16) !important;
+  color: #f0f7f7 !important;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.glass-btn:hover {
+  background: rgba(24, 73, 78, 0.82) !important;
+  border-color: rgba(197, 226, 227, 0.55) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -2px rgba(2, 10, 11, 0.55), inset 0 1px 0 rgba(240, 247, 247, 0.28) !important;
+}
+
+.glass-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Primary Button: Glowing Forest Teal & Spruce Gradient */
+.glass-btn-primary {
+  background: linear-gradient(135deg, rgba(35, 101, 105, 0.9) 0%, rgba(18, 64, 67, 0.96) 100%) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(178, 214, 215, 0.5) !important;
+  box-shadow: 0 6px 20px rgba(4, 17, 19, 0.5), inset 0 1px 0 rgba(240, 247, 247, 0.4) !important;
+  color: #ffffff !important;
+}
+
+.glass-btn-primary:hover {
+  background: linear-gradient(135deg, rgba(46, 125, 130, 0.96) 0%, rgba(24, 78, 82, 1) 100%) !important;
+  border-color: rgba(240, 247, 247, 0.75) !important;
+  box-shadow: 0 10px 28px rgba(4, 17, 19, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  color: #ffffff !important;
+}
+
+/* Light Button: Frosted Mist Frost */
+.glass-btn-light {
+  background: rgba(223, 240, 240, 0.92) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
+  box-shadow: 0 4px 16px rgba(4, 17, 19, 0.35), inset 0 1px 0 #ffffff !important;
+  color: #061f22 !important;
+}
+
+.glass-btn-light:hover {
+  background: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(4, 17, 19, 0.45) !important;
+  color: #041416 !important;
+}
+
+/* Danger Button: Subtle Ruby-Spruce */
+.glass-btn-danger {
+  background: rgba(85, 23, 30, 0.65) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(248, 113, 113, 0.4) !important;
+  color: #fca5a5 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+}
+
+.glass-btn-danger:hover {
+  background: rgba(120, 28, 38, 0.85) !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.35) !important;
+}
+
+/* Forest Misty Pills & Badges */
+.glass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* Forest Spruce Dark Pill */
+.pill-dark,
+.pill-forest {
+  background: rgba(5, 22, 24, 0.82) !important;
+  border: 1px solid rgba(136, 184, 186, 0.35) !important;
+  color: #eaf4f4 !important;
+}
+
+/* Seafoam Mist Light Pill */
+.pill-neutral,
+.pill-light,
+.pill-mist {
+  background: rgba(223, 240, 240, 0.2) !important;
+  border: 1px solid rgba(178, 214, 215, 0.38) !important;
+  color: #eaf4f4 !important;
+}
+
+.pill-alert {
+  background: rgba(85, 23, 30, 0.8) !important;
+  border: 1px solid #ef4444 !important;
+  color: #fca5a5 !important;
+}
+
+/* Forest Glass Inputs */
+.glass-input {
+  background: rgba(5, 21, 23, 0.7) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(136, 184, 186, 0.3) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+  transition: all 0.2s ease !important;
+}
+
+.glass-input:focus {
+  outline: none !important;
+  border-color: #88b8ba !important;
+  background: rgba(7, 27, 30, 0.85) !important;
+  box-shadow: 0 0 0 3px rgba(136, 184, 186, 0.25), inset 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+}
+
+.glass-input option {
+  background: #071f22 !important;
+  color: #ffffff !important;
+}
+
+/* Pulsing Dots */
+@keyframes pulseDot {
+  0% { transform: scale(0.9); opacity: 0.5; }
+  50% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.5; }
+}
+
+.pulse-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #88b8ba;
+  box-shadow: 0 0 8px #88b8ba;
+  animation: pulseDot 2s ease-in-out infinite;
+}
+
+.pulse-dot-light {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #eaf4f4;
+  box-shadow: 0 0 8px #eaf4f4;
+  animation: pulseDot 2s ease-in-out infinite;
+}
+
+/* Fade In Animation */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom Forest Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(4, 18, 20, 0.4);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(75, 133, 136, 0.5);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(136, 184, 186, 0.8);
+}

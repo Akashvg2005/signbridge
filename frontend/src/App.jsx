@@ -1,199 +1,167 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react';
+import Navbar from './components/Navbar';
+import AuthScreen from './components/AuthScreen';
+import CandidateDashboard from './components/CandidateDashboard';
+import InterviewerDashboard from './components/InterviewerDashboard';
+import InterviewRoom from './components/InterviewRoom';
+import ResultsView from './components/ResultsView';
+import Logo from './components/Logo';
+import { AlertCircle } from 'lucide-react';
+import { getStoredUser, systemApi } from './api';
 
 export default function App() {
-  const [health, setHealth] = useState(null)
-  const [dbStatus, setDbStatus] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [backendUrl, setBackendUrl] = useState('http://localhost:8000')
+  const [currentUser, setCurrentUser] = useState(null);
+  const [activeView, setActiveView] = useState('dashboard'); // 'dashboard' | 'room' | 'results'
+  const [selectedInterview, setSelectedInterview] = useState(null);
+  const [backendHealthy, setBackendHealthy] = useState(false);
+  const [initializing, setInitializing] = useState(true);
 
   useEffect(() => {
-    async function checkBackend() {
+    async function initSession() {
       try {
-        setLoading(true)
-        const [resHealth, resDb] = await Promise.all([
-          fetch(`${backendUrl}/api/health`).then(r => r.json()).catch(() => null),
-          fetch(`${backendUrl}/api/db/status`).then(r => r.json()).catch(() => null)
-        ])
-        setHealth(resHealth)
-        setDbStatus(resDb)
+        const health = await systemApi.health().catch(() => null);
+        setBackendHealthy(health?.status === 'healthy');
+
+        const savedUser = getStoredUser();
+        if (savedUser) {
+          setCurrentUser(savedUser);
+        }
       } catch (err) {
-        console.error('Error contacting backend:', err)
+        console.error('Initialization error:', err);
       } finally {
-        setLoading(false)
+        setInitializing(false);
       }
     }
-    checkBackend()
-  }, [backendUrl])
+    initSession();
+  }, []);
 
-  const mvpTables = [
-    { name: 'users', desc: 'Candidates, Interviewers, Admins with hashed passwords & auth roles' },
-    { name: 'candidates', desc: 'DHH candidate profiles, preferred mode (ISL), education & skills' },
-    { name: 'interviewers', desc: 'Interviewer profiles, corporate department & designation' },
-    { name: 'interviews', desc: '1:1 scheduled interview rooms, timing, status & meeting IDs' },
-    { name: 'questions', desc: 'Interviewer question bank (category, difficulty, text)' },
-    { name: 'interview_questions', desc: 'Ordered questions assigned per interview session' },
-    { name: 'responses', desc: 'Candidate answers with sign/caption data & final text' },
-    { name: 'transcripts', desc: 'Timestamped log of both sides (Speech-to-text & ISL translations)' },
-    { name: 'predictions', desc: 'ISL predictions, confidence scores, low-conf flags & latency' },
-    { name: 'sign_classes', desc: 'Supported ISL vocabulary catalog (10 MVP isolated signs)' },
-    { name: 'model_versions', desc: 'Active ML models, weights reference & accuracy metrics' },
-  ]
+  const handleLoginSuccess = (user) => {
+    setCurrentUser(user);
+    setActiveView('dashboard');
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setSelectedInterview(null);
+    setActiveView('dashboard');
+  };
+
+  const handleJoinInterview = (interview) => {
+    setSelectedInterview(interview);
+    setActiveView('room');
+  };
+
+  const handleViewResults = (interview) => {
+    setSelectedInterview(interview);
+    setActiveView('results');
+  };
+
+  const handleEndInterview = (interview) => {
+    setSelectedInterview(interview);
+    setActiveView('results');
+  };
+
+  if (initializing) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        color: '#f0f7f7',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'column',
+        gap: '20px',
+        position: 'relative'
+      }}>
+        <div className="ambient-backdrop" />
+        <div className="ambient-overlay" />
+        <div style={{ position: 'relative', zIndex: 1, textAlign: 'center' }}>
+          <Logo size={54} showText={true} />
+          <div style={{ fontSize: '12px', letterSpacing: '0.08em', color: '#c2dcdd', textTransform: 'uppercase', fontWeight: '700', marginTop: '16px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+            <span className="pulse-dot" />
+            Initializing SignBridge Engine...
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#0f172a', color: '#f8fafc', padding: '32px 16px' }}>
-      <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-        
-        {/* Header */}
-        <header style={{ borderBottom: '1px solid #334155', paddingBottom: '24px', marginBottom: '32px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span style={{ fontSize: '36px' }}>🤟</span>
-              <div>
-                <h1 style={{ fontSize: '28px', fontWeight: '700', letterSpacing: '-0.02em', margin: 0 }}>SignBridge</h1>
-                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '4px' }}>
-                  Real-time Indian Sign Language (ISL) Video Interview Platform
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <span style={{
-                backgroundColor: '#065f46',
-                color: '#6ee7b7',
-                padding: '6px 12px',
-                borderRadius: '9999px',
-                fontSize: '12px',
-                fontWeight: '600'
-              }}>
-                Phase 1: Environment ✓
-              </span>
-              <span style={{
-                backgroundColor: '#1e3a8a',
-                color: '#93c5fd',
-                padding: '6px 12px',
-                borderRadius: '9999px',
-                fontSize: '12px',
-                fontWeight: '600'
-              }}>
-                Phase 2: Database MVP Schema ✓
-              </span>
-            </div>
-          </div>
-        </header>
-
-        {/* Backend & DB Health Card */}
-        <div style={{
-          backgroundColor: '#1e293b',
-          borderRadius: '12px',
-          border: '1px solid #334155',
-          padding: '24px',
-          marginBottom: '32px'
-        }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span>🔌</span> System Architecture Status
-          </h2>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-            <div style={{ backgroundColor: '#0f172a', padding: '16px', borderRadius: '8px', border: '1px solid #334155' }}>
-              <div style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase' }}>Frontend App</div>
-              <div style={{ fontSize: '18px', fontWeight: '700', color: '#38bdf8', marginTop: '4px' }}>React + Vite</div>
-              <div style={{ fontSize: '12px', color: '#10b981', marginTop: '4px' }}>● Running on port 5173</div>
-            </div>
-
-            <div style={{ backgroundColor: '#0f172a', padding: '16px', borderRadius: '8px', border: '1px solid #334155' }}>
-              <div style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase' }}>Backend Service</div>
-              <div style={{ fontSize: '18px', fontWeight: '700', color: '#a855f7', marginTop: '4px' }}>FastAPI + Uvicorn</div>
-              <div style={{ fontSize: '12px', color: health ? '#10b981' : '#f59e0b', marginTop: '4px' }}>
-                {health ? `● ${health.status} (${health.environment})` : '● Ready to connect'}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: '#0f172a', padding: '16px', borderRadius: '8px', border: '1px solid #334155' }}>
-              <div style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase' }}>Database Engine</div>
-              <div style={{ fontSize: '18px', fontWeight: '700', color: '#34d399', marginTop: '4px' }}>SQLAlchemy + Alembic</div>
-              <div style={{ fontSize: '12px', color: dbStatus ? '#10b981' : '#94a3b8', marginTop: '4px' }}>
-                {dbStatus ? `● Dialect: ${dbStatus.database_url_dialect}` : '● Schema Migrated'}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Phase 2: MVP Schema Grid */}
-        <div style={{
-          backgroundColor: '#1e293b',
-          borderRadius: '12px',
-          border: '1px solid #334155',
-          padding: '24px',
-          marginBottom: '32px'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
-            <h2 style={{ fontSize: '18px', fontWeight: '600', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span>🗄️</span> PRD Section 7: Database MVP Schema (11 Tables)
-            </h2>
-            <span style={{ fontSize: '13px', color: '#94a3b8' }}>
-              Alembic Revision: <code style={{ color: '#38bdf8' }}>001_initial_mvp_schema</code>
-            </span>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
-            {mvpTables.map((tbl) => {
-              const count = dbStatus?.table_record_counts?.[tbl.name]
-              return (
-                <div key={tbl.name} style={{
-                  backgroundColor: '#0f172a',
-                  padding: '14px',
-                  borderRadius: '8px',
-                  border: '1px solid #334155',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between'
-                }}>
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <code style={{ fontSize: '15px', fontWeight: '700', color: '#38bdf8' }}>{tbl.name}</code>
-                      {count !== undefined && (
-                        <span style={{
-                          backgroundColor: '#0284c7',
-                          color: '#fff',
-                          fontSize: '11px',
-                          fontWeight: '600',
-                          padding: '2px 8px',
-                          borderRadius: '12px'
-                        }}>
-                          {count} rows
-                        </span>
-                      )}
-                    </div>
-                    <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '6px' }}>{tbl.desc}</p>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#10b981', marginTop: '8px', fontWeight: '500' }}>
-                    ✓ Relationships & FKs enforced
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Phase Summary & Roadmap */}
-        <div style={{
-          backgroundColor: '#1e293b',
-          borderRadius: '12px',
-          border: '1px solid #334155',
-          padding: '24px'
-        }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '12px' }}>
-            🚀 Next Build Target: Phase 3
-          </h2>
-          <p style={{ fontSize: '14px', color: '#cbd5e1', lineHeight: '1.6' }}>
-            Phase 1 (Python, Node, PostgreSQL/SQLite, Git, Editor config) and Phase 2 (All 11 MVP database tables,
-            foreign keys, cascading rules, Alembic migrations, test fixtures, and verified endpoints) are now fully implemented and passing 100% of tests.
-            Ready for Phase 3: Backend Core CRUD endpoints for users, interviews, and transcripts!
-          </p>
-        </div>
-
+    <div style={{ minHeight: '100vh', position: 'relative', paddingBottom: '60px' }}>
+      {/* Mountain Landscape Background & Atmospheric Mist */}
+      <div className="ambient-backdrop" />
+      <div className="ambient-overlay" />
+      <div className="liquid-bg">
+        <div className="liquid-orb liquid-orb-1" />
+        <div className="liquid-orb liquid-orb-2" />
+        <div className="liquid-orb liquid-orb-3" />
+        <div className="liquid-orb liquid-orb-4" />
       </div>
-    </div>
-  )
-}
 
+      {/* Top Glass Navigation Bar */}
+      <Navbar
+        currentUser={currentUser}
+        activeView={activeView}
+        onNavigate={(view) => setActiveView(view)}
+        onLogout={handleLogout}
+      />
+
+      {/* Backend connection warning if backend is not yet started */}
+      {!backendHealthy && (
+        <div className="fade-in" style={{
+          maxWidth: '1100px',
+          margin: '0 auto 24px',
+          padding: '14px 20px',
+          background: 'rgba(56, 32, 12, 0.75)',
+          border: '1px solid rgba(251, 191, 36, 0.4)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          borderRadius: '12px',
+          color: '#fef3c7',
+          fontSize: '13px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
+          position: 'relative',
+          zIndex: 10
+        }}>
+          <AlertCircle size={18} color="#fbbf24" />
+          <span>
+            <strong>Backend Offline:</strong> Cannot reach <code>http://localhost:8000</code>. Run <code>.\venv\Scripts\python.exe main.py</code> in the backend directory.
+          </span>
+        </div>
+      )}
+
+      {/* Main View Switcher with Liquid Glass Styling */}
+      <main className="fade-in" key={activeView + (currentUser ? currentUser.id : 'guest')}>
+        {!currentUser ? (
+          <AuthScreen onLoginSuccess={handleLoginSuccess} />
+        ) : activeView === 'room' && selectedInterview ? (
+          <InterviewRoom
+            interview={selectedInterview}
+            currentUser={currentUser}
+            onEndInterview={handleEndInterview}
+          />
+        ) : activeView === 'results' && selectedInterview ? (
+          <ResultsView
+            interview={selectedInterview}
+            onBackToDashboard={() => setActiveView('dashboard')}
+          />
+        ) : currentUser.role === 'candidate' ? (
+          <CandidateDashboard
+            user={currentUser}
+            onJoinInterview={handleJoinInterview}
+            onViewResults={handleViewResults}
+          />
+        ) : (
+          <InterviewerDashboard
+            user={currentUser}
+            onJoinInterview={handleJoinInterview}
+            onViewResults={handleViewResults}
+          />
+        )}
+      </main>
+    </div>
+  );
+}

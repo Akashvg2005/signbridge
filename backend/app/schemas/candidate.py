@@ -16,6 +16,14 @@ class CandidateCreate(CandidateBase):
     user_id: str
 
 
+class CandidateUpdate(BaseModel):
+    phone: Optional[str] = None
+    education: Optional[str] = None
+    skills: Optional[str] = None
+    resume_url: Optional[str] = None
+    preferred_communication_mode: Optional[str] = None
+
+
 class CandidateResponse(CandidateBase):
     id: str
     user_id: str
@@ -24,4 +32,3 @@ class CandidateResponse(CandidateBase):
     user: Optional[UserResponse] = None
 
     model_config = ConfigDict(from_attributes=True)
-

@@ -13,6 +13,11 @@ class InterviewerCreate(InterviewerBase):
     user_id: str
 
 
+class InterviewerUpdate(BaseModel):
+    department: Optional[str] = None
+    designation: Optional[str] = None
+
+
 class InterviewerResponse(InterviewerBase):
     id: str
     user_id: str
@@ -21,4 +26,3 @@ class InterviewerResponse(InterviewerBase):
     user: Optional[UserResponse] = None
 
     model_config = ConfigDict(from_attributes=True)
-

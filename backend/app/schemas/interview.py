@@ -11,13 +11,22 @@ class InterviewBase(BaseModel):
     scheduled_start: datetime
     duration_minutes: int = 45
     status: str = "scheduled"
-    meeting_room_id: str
+    meeting_room_id: Optional[str] = None
     notes: Optional[str] = None
 
 
 class InterviewCreate(InterviewBase):
     candidate_id: str
     interviewer_id: str
+    questions: Optional[List[str]] = None
+
+
+class InterviewUpdate(BaseModel):
+    title: Optional[str] = None
+    scheduled_start: Optional[datetime] = None
+    duration_minutes: Optional[int] = None
+    status: Optional[str] = None
+    notes: Optional[str] = None
 
 
 class InterviewResponse(InterviewBase):
@@ -31,4 +40,3 @@ class InterviewResponse(InterviewBase):
     interview_questions: List[InterviewQuestionResponse] = []
 
     model_config = ConfigDict(from_attributes=True)
-

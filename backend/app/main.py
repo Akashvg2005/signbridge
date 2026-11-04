@@ -2,6 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 
 from backend.app.config import get_settings
 from backend.app.database import engine, Base
@@ -25,10 +26,11 @@ async def lifespan(app: FastAPI):
         logger.warning(f"Could not verify database tables on startup: {e}")
     yield
 
+
 app = FastAPI(
     title=settings.APP_NAME,
     description="SignBridge: Real-time ISL recognition and bidirectional interview communication platform",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
@@ -41,9 +43,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from fastapi.responses import HTMLResponse
-
-# Include API router
+# Include API router (includes auth, users, interviews, transcripts, questions)
 app.include_router(api_router, prefix="/api")
 
 
@@ -65,6 +65,7 @@ def home():
       --accent: #38bdf8;
       --green: #10b981;
       --purple: #a855f7;
+      --indigo: #6366f1;
     }
     body {
       margin: 0;
@@ -96,6 +97,7 @@ def home():
     }
     .badge-green { background: #065f46; color: #6ee7b7; }
     .badge-blue { background: #1e3a8a; color: #93c5fd; }
+    .badge-indigo { background: #312e81; color: #c7d2fe; }
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -161,9 +163,10 @@ def home():
           Removing communication barriers in job interviews for Deaf / Hard-of-Hearing candidates using real-time ISL recognition.
         </p>
       </div>
-      <div style="display: flex; gap: 8px;">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <span class="badge badge-green">Phase 1: Environment ✓</span>
         <span class="badge badge-blue">Phase 2: Database MVP Schema ✓</span>
+        <span class="badge badge-indigo">Phase 3: Backend Core CRUD ✓</span>
       </div>
     </header>
 
@@ -173,7 +176,7 @@ def home():
         <div class="item-box">
           <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase;">Backend Framework</div>
           <div style="font-size: 18px; font-weight: 700; color: var(--purple); margin: 6px 0;">FastAPI + Uvicorn</div>
-          <div style="font-size: 13px; color: var(--green);">● Operational (Python 3.13)</div>
+          <div style="font-size: 13px; color: var(--green);">● Operational (Phase 1, 2, 3 Active)</div>
         </div>
         <div class="item-box">
           <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase;">Database & Migrations</div>
@@ -181,17 +184,17 @@ def home():
           <div style="font-size: 13px; color: var(--green);">● Alembic Migration: Head (11 Tables)</div>
         </div>
         <div class="item-box">
-          <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase;">Frontend App</div>
-          <div style="font-size: 18px; font-weight: 700; color: var(--accent); margin: 6px 0;">React + Vite</div>
-          <div style="font-size: 13px; color: var(--green);">● Scaffolded in /frontend</div>
+          <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase;">Core CRUD APIs</div>
+          <div style="font-size: 18px; font-weight: 700; color: var(--accent); margin: 6px 0;">Auth, Users, Interviews, Transcripts</div>
+          <div style="font-size: 13px; color: var(--green);">● Full CRUD Endpoints Verified</div>
         </div>
       </div>
       <div style="margin-top: 20px;">
         <a href="/docs" class="btn">Interactive Swagger Docs (/docs)</a>
         <a href="/api/health" class="btn" style="background: #334155;">Health API (/api/health)</a>
-        <a href="/api/db/status" class="btn" style="background: #334155;">Database Status API (/api/db/status)</a>
+        <a href="/api/db/status" class="btn" style="background: #334155;">Database Status (/api/db/status)</a>
         <a href="/api/users" class="btn" style="background: #334155;">Users API (/api/users)</a>
-        <a href="/api/sign-classes" class="btn" style="background: #334155;">Sign Classes (/api/sign-classes)</a>
+        <a href="/api/interviews" class="btn" style="background: #334155;">Interviews API (/api/interviews)</a>
       </div>
     </div>
 
@@ -256,18 +259,6 @@ def home():
           <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">ML model version registry with accuracy metrics & weights path.</div>
         </div>
       </div>
-    </div>
-
-    <div class="card">
-      <h2 style="margin: 0 0 10px 0; font-size: 18px;">✅ Phase 1 & 2 Completion Summary</h2>
-      <ul style="color: #cbd5e1; font-size: 14px; line-height: 1.8; padding-left: 20px;">
-        <li><strong>Environment Setup:</strong> Python venv, FastAPI, Node, PostgreSQL config, Git repo, .gitignore, and .editorconfig created.</li>
-        <li><strong>Database Architecture:</strong> All 11 MVP models designed with SQLAlchemy, enforced foreign keys, and cascading rules.</li>
-        <li><strong>Alembic Migrations:</strong> Revision <code>001_initial_mvp_schema</code> successfully migrated to head.</li>
-        <li><strong>Seed Data Fixtures:</strong> Populated realistic sample candidate (Rahul Verma, DHH), interviewer (Sarah Chen), scheduled interview, question bank, live transcripts, and prediction records.</li>
-        <li><strong>Automated Testing:</strong> 10 automated unit and integration tests passing 100%.</li>
-        <li><strong>Ready for Phase 3:</strong> Backend core CRUD endpoints for users, interviews, and transcripts.</li>
-      </ul>
     </div>
   </div>
 </body>

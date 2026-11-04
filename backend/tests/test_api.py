@@ -68,11 +68,11 @@ def test_list_users(db_session):
 def test_list_interviews(db_session):
     interviews = list_interviews(None, db_session)
     assert len(interviews) >= 1
-    first_interview = interviews[0]
-    assert first_interview.meeting_room_id == "signbridge-demo-room-101"
-    assert first_interview.candidate is not None
-    assert first_interview.interviewer is not None
-    assert len(first_interview.interview_questions) >= 3
+    demo_interview = next((i for i in interviews if i.meeting_room_id == "signbridge-demo-room-101"), None)
+    assert demo_interview is not None
+    assert demo_interview.candidate is not None
+    assert demo_interview.interviewer is not None
+    assert len(demo_interview.interview_questions) >= 3
 
 
 def test_list_sign_classes(db_session):

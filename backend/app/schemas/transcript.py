@@ -13,6 +13,12 @@ class TranscriptBase(BaseModel):
 
 class TranscriptCreate(TranscriptBase):
     interview_id: str
+    timestamp: Optional[datetime] = None
+
+
+class TranscriptUpdate(BaseModel):
+    content: Optional[str] = None
+    confidence_score: Optional[float] = None
 
 
 class TranscriptResponse(TranscriptBase):
@@ -22,4 +28,3 @@ class TranscriptResponse(TranscriptBase):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
-
