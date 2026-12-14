@@ -100,6 +100,10 @@ export const authApi = {
 export const usersApi = {
   list: (role) => apiRequest(role ? `/users?role=${role}` : '/users'),
   get: (id) => apiRequest(`/users/${id}`),
+  delete: (id) =>
+    apiRequest(`/users/${id}`, {
+      method: 'DELETE',
+    }),
   listCandidates: () => apiRequest('/candidates'),
   listInterviewers: () => apiRequest('/interviewers'),
 };
@@ -144,10 +148,63 @@ export const transcriptsApi = {
     }),
 };
 
-// Sign Vocabulary & Health
+// Waiting Lobby Admission API
+export const lobbyApi = {
+  getState: (roomId, userId) =>
+    apiRequest(userId ? `/ws/rooms/${roomId}/lobby?user_id=${encodeURIComponent(userId)}` : `/ws/rooms/${roomId}/lobby`),
+  requestJoin: (roomId, payload) =>
+    apiRequest(`/ws/rooms/${roomId}/lobby/request`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  decide: (roomId, payload) =>
+    apiRequest(`/ws/rooms/${roomId}/lobby/decision`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  leave: (roomId, userId) =>
+    apiRequest(`/ws/rooms/${roomId}/lobby/leave`, {
+      method: 'POST',
+      body: JSON.stringify({ user_id: userId }),
+    }),
+};
+
+// Sign Vocabulary, Server Clock & Health
 export const systemApi = {
   health: () => apiRequest('/health'),
+  time: () => apiRequest('/time'),
   dbStatus: () => apiRequest('/db/status'),
   signClasses: () => apiRequest('/sign-classes'),
+  modelVersions: () => apiRequest('/model-versions'),
+};
+
+// Phase 7 & 9 AI ISL Recognition + Custom Studio API
+export const aiApi = {
+  status: () => apiRequest('/ai/status'),
+  warmup: () => apiRequest('/ai/warmup', { method: 'POST' }),
+  predict: (payload) =>
+    apiRequest('/ai/predict', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  customCatalog: () => apiRequest('/ai/custom/catalog'),
+  customSaveSample: (payload) =>
+    apiRequest('/ai/custom/sample', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  customClearSamples: (label) =>
+    apiRequest(`/ai/custom/sample/${encodeURIComponent(label)}`, {
+      method: 'DELETE',
+    }),
+  customTrain: () =>
+    apiRequest('/ai/custom/train', {
+      method: 'POST',
+    }),
+  customTest: (payload) =>
+    apiRequest('/ai/custom/test', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 

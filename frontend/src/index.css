@@ -1,7 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-brand: 'Outfit', 'Plus Jakarta Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Misty Alpine Forest Palette (Extracted from Mountain Landscape) */
@@ -19,17 +20,17 @@
   --text-muted: #88a9ab;
 
   /* Frosted Forest Liquid Glass Tokens */
-  --glass-bg: rgba(7, 27, 30, 0.68);
-  --glass-bg-subtle: rgba(11, 38, 42, 0.55);
-  --glass-bg-card: rgba(8, 30, 33, 0.82);
-  --glass-border: rgba(136, 184, 186, 0.24);
-  --glass-border-subtle: rgba(136, 184, 186, 0.15);
-  --glass-border-hover: rgba(197, 226, 227, 0.55);
+  --glass-bg: rgba(7, 27, 30, 0.58);
+  --glass-bg-subtle: rgba(11, 38, 42, 0.48);
+  --glass-bg-card: rgba(8, 30, 33, 0.72);
+  --glass-border: rgba(168, 212, 214, 0.28);
+  --glass-border-subtle: rgba(136, 184, 186, 0.18);
+  --glass-border-hover: rgba(212, 238, 239, 0.62);
 
-  --glass-specular: inset 0 1px 1px 0 rgba(240, 247, 247, 0.22), inset 0 -1px 1px 0 rgba(0, 0, 0, 0.2);
-  --glass-shadow: 0 20px 48px -12px rgba(2, 10, 11, 0.6), 0 2px 6px -1px rgba(2, 10, 11, 0.4);
-  --glass-shadow-hover: 0 26px 56px -10px rgba(2, 10, 11, 0.75), 0 0 0 1.5px rgba(136, 184, 186, 0.4);
-  --blur-amount: 24px;
+  --glass-specular: inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 1px 0 rgba(0, 0, 0, 0.24);
+  --glass-shadow: 0 22px 52px -12px rgba(2, 10, 11, 0.65), 0 4px 12px -2px rgba(2, 10, 11, 0.45);
+  --glass-shadow-hover: 0 28px 60px -10px rgba(2, 10, 11, 0.78), 0 0 0 1.5px rgba(178, 224, 226, 0.42);
+  --blur-amount: 28px;
 }
 
 * {
@@ -73,7 +74,7 @@ body {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: radial-gradient(ellipse at 50% 20%, rgba(20, 62, 66, 0.28) 0%, rgba(4, 18, 20, 0.75) 100%);
+  background: radial-gradient(ellipse at 50% 20%, rgba(4, 18, 20, 0.44) 0%, rgba(3, 14, 16, 0.84) 100%);
   z-index: 0;
   pointer-events: none;
 }
@@ -192,50 +193,123 @@ body {
   box-shadow: var(--glass-shadow-hover), var(--glass-specular) !important;
 }
 
-/* Frosted Glass Buttons (Silky Smooth Blur) */
+/* Transparent Liquid Glass Buttons (Refractive Blur + Specular Rim + Spring Click) */
+button {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.24s ease,
+              background 0.24s ease,
+              border-color 0.24s ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.95) translateY(1px) !important;
+}
+
 .glass-btn {
-  background: rgba(14, 46, 50, 0.6) !important;
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(136, 184, 186, 0.28) !important;
-  box-shadow: 0 4px 14px rgba(2, 10, 11, 0.35), inset 0 1px 0 rgba(240, 247, 247, 0.16) !important;
-  color: #f0f7f7 !important;
-  border-radius: 10px;
+  background: linear-gradient(
+    135deg,
+    rgba(20, 62, 66, 0.65) 0%,
+    rgba(10, 34, 37, 0.78) 100%
+  ) !important;
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(168, 212, 214, 0.32) !important;
+  box-shadow: 0 6px 18px rgba(2, 10, 11, 0.34),
+              inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  color: #f4fbfb !important;
+  text-shadow: 0 1px 2px rgba(2, 10, 11, 0.45);
+  border-radius: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1),
+              box-shadow 0.22s ease,
+              background 0.22s ease,
+              border-color 0.22s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
 
-.glass-btn:hover {
-  background: rgba(24, 73, 78, 0.82) !important;
+.glass-btn:not(:disabled):hover {
+  background: linear-gradient(
+    135deg,
+    rgba(29, 86, 91, 0.78) 0%,
+    rgba(14, 46, 50, 0.88) 100%
+  ) !important;
   border-color: rgba(197, 226, 227, 0.55) !important;
   color: #ffffff !important;
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px -2px rgba(2, 10, 11, 0.55), inset 0 1px 0 rgba(240, 247, 247, 0.28) !important;
+  box-shadow: 0 10px 24px rgba(2, 10, 11, 0.45),
+              inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
 }
 
-.glass-btn:active {
-  transform: translateY(0) scale(0.98);
+.glass-btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.97) !important;
+  background: rgba(12, 38, 41, 0.9) !important;
+  box-shadow: 0 2px 8px rgba(2, 10, 11, 0.42),
+              inset 0 2px 6px rgba(0, 0, 0, 0.3) !important;
 }
 
-/* Primary Button: Glowing Forest Teal & Spruce Gradient */
+/* Subtle Frosted Click Ripple */
+.btn-click-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(197, 226, 227, 0.26) 0%, transparent 72%);
+  transform: scale(0);
+  animation: glassRipple 0.48s cubic-bezier(0.2, 0, 0, 1) forwards;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@keyframes glassRipple {
+  0% {
+    transform: scale(0);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes spinIcon {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: spinIcon 0.9s linear infinite;
+}
+
+/* Primary Button: Refined Forest Spruce Liquid Glass */
 .glass-btn-primary {
-  background: linear-gradient(135deg, rgba(35, 101, 105, 0.9) 0%, rgba(18, 64, 67, 0.96) 100%) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(178, 214, 215, 0.5) !important;
-  box-shadow: 0 6px 20px rgba(4, 17, 19, 0.5), inset 0 1px 0 rgba(240, 247, 247, 0.4) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(35, 101, 105, 0.88) 0%,
+    rgba(20, 66, 70, 0.92) 100%
+  ) !important;
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(178, 214, 215, 0.48) !important;
+  box-shadow: 0 8px 22px rgba(4, 17, 19, 0.42),
+              inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
   color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(2, 10, 11, 0.45);
 }
 
-.glass-btn-primary:hover {
-  background: linear-gradient(135deg, rgba(46, 125, 130, 0.96) 0%, rgba(24, 78, 82, 1) 100%) !important;
-  border-color: rgba(240, 247, 247, 0.75) !important;
-  box-shadow: 0 10px 28px rgba(4, 17, 19, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+.glass-btn-primary:not(:disabled):hover {
+  background: linear-gradient(
+    135deg,
+    rgba(45, 122, 127, 0.94) 0%,
+    rgba(26, 82, 87, 0.96) 100%
+  ) !important;
+  border-color: rgba(212, 238, 239, 0.72) !important;
+  box-shadow: 0 12px 28px rgba(4, 17, 19, 0.52),
+              inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
   color: #ffffff !important;
 }
 
@@ -334,6 +408,34 @@ body {
   color: #ffffff !important;
 }
 
+/* Keep browser-autofilled email/password inputs crisp dark with pure white text */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #c5e2e3 !important;
+  -webkit-box-shadow: 0 0 0 1000px #06181b inset !important;
+  box-shadow: 0 0 0 1000px #06181b inset !important;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
+.auth-input-field::placeholder {
+  color: rgba(197, 226, 227, 0.55) !important;
+}
+
+@keyframes onAutoFillStart {
+  from { opacity: 0.999; }
+  to { opacity: 1; }
+}
+
+.auth-input-field:-webkit-autofill {
+  animation-name: onAutoFillStart;
+  animation-duration: 0.01s;
+}
+
 /* Pulsing Dots */
 @keyframes pulseDot {
   0% { transform: scale(0.9); opacity: 0.5; }
@@ -395,4 +497,112 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(136, 184, 186, 0.8);
+}
+
+/* Auth Split Layout Responsive Helpers */
+@media (min-width: 840px) {
+  .auth-mobile-logo {
+    display: none !important;
+  }
+}
+
+@media (max-width: 839px) {
+  .auth-brand-panel {
+    display: none !important;
+  }
+}
+
+/* OS Reduced Motion Global Fallback + Live Settings Toggle */
+@media (prefers-reduced-motion: reduce) {
+  .liquid-orb,
+  .pulse-dot,
+  .pulse-dot-light,
+  .spin {
+    animation: none !important;
+  }
+  .fade-in {
+    animation-duration: 0.14s !important;
+  }
+  button,
+  .glass-btn,
+  .glass-panel,
+  .glass-card-interactive {
+    transition-duration: 0.14s !important;
+  }
+  .glass-btn::before,
+  .btn-click-ripple {
+    display: none !important;
+  }
+}
+
+[data-reduced-motion="always"] .liquid-orb,
+[data-reduced-motion="always"] .pulse-dot,
+[data-reduced-motion="always"] .pulse-dot-light,
+[data-reduced-motion="always"] .spin {
+  animation: none !important;
+}
+[data-reduced-motion="always"] .fade-in {
+  animation-duration: 0.14s !important;
+}
+[data-reduced-motion="always"] button,
+[data-reduced-motion="always"] .glass-btn,
+[data-reduced-motion="always"] .glass-panel,
+[data-reduced-motion="always"] .glass-card-interactive {
+  transition-duration: 0.14s !important;
+}
+[data-reduced-motion="always"] .glass-btn::before,
+[data-reduced-motion="always"] .btn-click-ripple {
+  display: none !important;
+}
+
+/* Interview Room Widescreen Laptop Fit */
+.interview-stage-layout {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  align-items: stretch;
+  position: relative;
+  margin-bottom: 84px;
+}
+
+.interview-video-stage {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.interview-video-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  flex: 1;
+  align-items: stretch;
+}
+
+.interview-video-tile {
+  aspect-ratio: 16 / 10;
+  min-height: 250px;
+  max-height: clamp(280px, 56vh, 480px);
+  width: 100%;
+}
+
+.interview-drawer {
+  width: 340px;
+  flex-shrink: 0;
+  max-height: clamp(320px, 60vh, 520px);
+}
+
+@media (max-width: 960px) {
+  .interview-stage-layout {
+    flex-direction: column;
+  }
+  .interview-video-grid {
+    grid-template-columns: 1fr;
+  }
+  .interview-drawer {
+    width: 100%;
+    max-height: 460px;
+  }
 }

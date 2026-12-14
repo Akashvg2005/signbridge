@@ -15,8 +15,9 @@ export async function acquireMediaStream({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          aspectRatio: { ideal: 16 / 9 },
           facingMode: 'user',
         },
         audio: {
@@ -60,7 +61,7 @@ export async function acquireMediaStream({
 export function createSyntheticStream(userName, role, existingAudioTrack = null) {
   const canvas = document.createElement('canvas');
   canvas.width = 640;
-  canvas.height = 480;
+  canvas.height = 360;
   const ctx = canvas.getContext('2d');
 
   let frame = 0;

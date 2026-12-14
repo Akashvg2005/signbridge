@@ -161,3 +161,127 @@ export function createSpeechRecognizer({ onResult, onError, onEnd }) {
 
   return recognition;
 }
+
+/**
+ * Continuous live Speech-To-Text recognizer separating interim live captions
+ * from finalized committed sentences (Phase 8 Bidirectional Communication).
+ */
+export function createContinuousSpeechRecognizer({
+  onInterim,
+  onFinal,
+  onError,
+  onEnd,
+  lang = 'en-US',
+}) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return null;
+
+  const recognition = new SpeechRec();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = lang;
+
+  recognition.onresult = (event) => {
+    let interimText = '';
+    let finalText = '';
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      const segment = event.results[i][0]?.transcript || '';
+      if (event.results[i].isFinal) {
+        finalText += segment;
+      } else {
+        interimText += segment;
+      }
+    }
+
+    if (interimText.trim() && onInterim) {
+      onInterim(interimText.trim());
+    }
+    if (finalText.trim() && onFinal) {
+      onFinal(finalText.trim());
+    }
+  };
+
+  recognition.onerror = (event) => {
+    if (event.error !== 'no-speech' && event.error !== 'aborted') {
+      console.warn('Continuous SpeechRecognition error:', event.error);
+    }
+    if (onError) onError(event.error);
+  };
+
+  recognition.onend = () => {
+    if (onEnd) onEnd();
+  };
+
+  return recognition;
+}
+
+/**
+ * Check if browser Text-To-Speech (SpeechSynthesis) is available
+ */
+export function isSpeechSynthesisSupported() {
+  return (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof SpeechSynthesisUtterance !== 'undefined'
+  );
+}
+
+/**
+ * Speak translated Candidate ISL text aloud cleanly on the Interviewer's speaker.
+ */
+export function speakText(
+  text,
+  { rate = 1.02, pitch = 1.0, onStart, onEnd } = {}
+) {
+  if (!isSpeechSynthesisSupported() || !text || !text.trim()) {
+    if (onEnd) onEnd();
+    return false;
+  }
+
+  try {
+    const synth = window.speechSynthesis;
+    const utterance = new SpeechSynthesisUtterance(text.trim());
+    utterance.rate = rate;
+    utterance.pitch = pitch;
+    utterance.lang = 'en-US';
+
+    const voices = synth.getVoices?.() || [];
+    const preferredVoice =
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en-in')) ||
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en-')) ||
+      null;
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+    }
+
+    utterance.onstart = () => {
+      if (onStart) onStart();
+    };
+    utterance.onend = () => {
+      if (onEnd) onEnd();
+    };
+    utterance.onerror = () => {
+      if (onEnd) onEnd();
+    };
+
+    // Prevent stale speech backlog if queue gets long
+    if (synth.pending && synth.speaking) {
+      synth.cancel();
+    }
+    synth.speak(utterance);
+    return true;
+  } catch (err) {
+    console.warn('SpeechSynthesis playback error:', err);
+    if (onEnd) onEnd();
+    return false;
+  }
+}
+
+export function stopSpeechSynthesis() {
+  if (isSpeechSynthesisSupported()) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch (e) {}
+  }
+}
+

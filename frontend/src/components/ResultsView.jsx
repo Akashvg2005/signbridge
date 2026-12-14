@@ -54,7 +54,7 @@ export default function ResultsView({ interview: initialInterview, onBackToDashb
 
   return (
     <div className="fade-in" style={{ maxWidth: '1020px', margin: '0 auto', padding: '0 16px' }}>
-      {/* Frosted Forest Spruce Header Card */}
+      {/* Transparent Liquid-Glass Header Card */}
       <div className="glass-panel" style={{
         padding: '30px 34px',
         marginBottom: '26px',
@@ -63,16 +63,18 @@ export default function ResultsView({ interview: initialInterview, onBackToDashb
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: '20px',
-        background: 'rgba(7, 27, 30, 0.78)',
-        border: '1px solid rgba(136, 184, 186, 0.3)',
-        boxShadow: '0 24px 56px -12px rgba(2, 10, 11, 0.7)'
+        background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(6, 26, 29, 0.56) 100%)',
+        backdropFilter: 'blur(26px) saturate(165%)',
+        WebkitBackdropFilter: 'blur(26px) saturate(165%)',
+        border: '1px solid rgba(255, 255, 255, 0.18)',
+        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 24px 56px -12px rgba(2, 10, 11, 0.65)'
       }}>
         <div>
           <span className="glass-pill pill-dark" style={{ marginBottom: '10px' }}>
             <CheckCircle2 size={13} color="#88b8ba" />
             <span>Interview Concluded ✓</span>
           </span>
-          <h1 style={{ fontSize: '26px', fontWeight: '800', color: '#f0f7f7', margin: '8px 0 6px', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontFamily: 'var(--font-brand)', fontSize: '26px', fontWeight: '800', color: '#f0f7f7', margin: '8px 0 6px', letterSpacing: '-0.02em' }}>
             {interview.title}
           </h1>
           <p style={{ color: '#c2dcdd', fontSize: '13px', margin: 0, display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>

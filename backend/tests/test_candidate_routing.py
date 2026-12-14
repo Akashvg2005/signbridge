@@ -126,3 +126,4 @@ def test_target_candidate_interview_routing(db_session):
     db_session.delete(interviewer_profile)
     db_session.delete(interviewer_user)
     db_session.commit()
+

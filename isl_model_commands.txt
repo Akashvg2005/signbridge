@@ -1,0 +1,67 @@
+SignBridge — Supported ISL Model Signs & Room Commands
+=======================================================
+Model: Abs6187/isl-models (Hierarchical Two-Stream Transformer)
+Version Tag: v2.0.0-abs6187-hierarchical
+Total AI-Recognized Dynamic ISL Signs: 28 (3 semantic groups)
+
+-------------------------------------------------------
+A. LIVE CAMERA ISL SIGNS (Abs6187/isl-models Checkpoints)
+-------------------------------------------------------
+
+[Group 0 — Pronouns, People & Places | Val Acc: 86.13%]
+ 1. City            (Display: City           | Slug: city)
+ 2. Dog             (Display: Dog            | Slug: dog)
+ 3. Hat             (Display: Hat            | Slug: hat)
+ 4. He              (Display: He             | Slug: he)
+ 5. I               (Display: I / Me         | Slug: i)
+ 6. Market          (Display: Market         | Slug: market)
+ 7. Park            (Display: Park           | Slug: park)
+ 8. School          (Display: School         | Slug: school)
+ 9. Shirt           (Display: Shirt          | Slug: shirt)
+10. she             (Display: She            | Slug: she)
+
+[Group 1 — Family, Descriptions & Home | Val Acc: 98.22%]
+11. Black           (Display: Black          | Slug: black)
+12. Child           (Display: Child          | Slug: child)
+13. Doctor          (Display: Doctor         | Slug: doctor)
+14. Dress           (Display: Dress          | Slug: dress)
+15. Father          (Display: Father         | Slug: father)
+16. Girl            (Display: Girl           | Slug: girl)
+17. Happy           (Display: Happy          | Slug: happy)
+18. Heavy           (Display: Heavy          | Slug: heavy)
+19. Home            (Display: Home           | Slug: home)
+20. you             (Display: You            | Slug: you)
+
+[Group 2 — Greetings, Days & Daily Context | Val Acc: 94.89%]
+21. Hospital        (Display: Hospital       | Slug: hospital)
+22. How_Are_You_    (Display: How Are You?   | Slug: how_are_you)
+23. Monday          (Display: Monday         | Slug: monday)
+24. Night           (Display: Night          | Slug: night)
+25. Shoe            (Display: Shoe           | Slug: shoe)
+26. Street          (Display: Street         | Slug: street)
+27. Thank You       (Display: Thank You      | Slug: thank_you)
+28. Yellow          (Display: Yellow         | Slug: yellow)
+
+-------------------------------------------------------
+B. MANUAL INTERVIEW SHORTCUT BUTTONS (UI / DB Seeded)
+-------------------------------------------------------
+These appear as quick-click shortcut buttons in the Candidate's
+"ISL Gestures" panel alongside the 28 AI signs above (Thank You is shared):
+
+ 1. hello       -> Hello / Greeting
+ 2. yes         -> Yes / Agree
+ 3. no          -> No / Disagree
+ 4. help        -> Help / Support
+ 5. experience  -> Work Experience
+ 6. python      -> Python Language
+ 7. project     -> Project / Build
+ 8. done        -> Finished / Done
+ 9. repeat      -> Please Repeat
+
+-------------------------------------------------------
+C. INTERVIEW ROOM TIPS FOR BEST CAMERA RECOGNITION
+-------------------------------------------------------
+- Perform gestures smoothly in front of your upper chest/torso
+  keeping hands clearly visible inside the horizontal laptop frame.
+- Live AI evaluates 30-frame windows (~12 FPS) once hand motion is detected,
+  filtering out resting pauses and predictions below 85% confidence.

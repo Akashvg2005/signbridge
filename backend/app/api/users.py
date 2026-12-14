@@ -1,6 +1,6 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from backend.app.database import get_db
 from backend.app.models.user import User
@@ -16,11 +16,11 @@ router = APIRouter(tags=["Users & Profiles"])
 
 @router.get("/users", response_model=List[UserResponse])
 def list_users(role: Optional[str] = None, db: Session = Depends(get_db)):
-    """List registered users with optional role filtering (candidate, interviewer, admin)."""
+    """List registered users with optional role filtering (candidate, interviewer, admin), newest first."""
     query = db.query(User)
     if role:
         query = query.filter(User.role == role)
-    return query.all()
+    return query.order_by(User.created_at.desc()).all()
 
 
 @router.get("/users/{user_id}", response_model=UserResponse)
@@ -86,8 +86,23 @@ def delete_user(user_id: str, db: Session = Depends(get_db)):
 
 @router.get("/candidates", response_model=List[CandidateResponse])
 def list_candidates(db: Session = Depends(get_db)):
-    """List all candidate profiles with user details."""
-    return db.query(Candidate).all()
+    """List all candidate profiles with user details (newest registered first)."""
+    # Ensure every user with role='candidate' has a Candidate profile row
+    cand_users = db.query(User).filter(User.role == "candidate").all()
+    created_any = False
+    for u in cand_users:
+        if not u.candidate_profile:
+            db.add(Candidate(user_id=u.id, preferred_communication_mode="isl"))
+            created_any = True
+    if created_any:
+        db.commit()
+
+    return (
+        db.query(Candidate)
+        .options(joinedload(Candidate.user))
+        .order_by(Candidate.created_at.desc())
+        .all()
+    )
 
 
 @router.get("/candidates/{candidate_id}", response_model=CandidateResponse)
@@ -124,8 +139,22 @@ def update_candidate(candidate_id: str, update_in: CandidateUpdate, db: Session 
 
 @router.get("/interviewers", response_model=List[InterviewerResponse])
 def list_interviewers(db: Session = Depends(get_db)):
-    """List all interviewer profiles."""
-    return db.query(Interviewer).all()
+    """List all interviewer profiles (newest first)."""
+    int_users = db.query(User).filter(User.role == "interviewer").all()
+    created_any = False
+    for u in int_users:
+        if not u.interviewer_profile:
+            db.add(Interviewer(user_id=u.id, department="Engineering", designation="Interviewer"))
+            created_any = True
+    if created_any:
+        db.commit()
+
+    return (
+        db.query(Interviewer)
+        .options(joinedload(Interviewer.user))
+        .order_by(Interviewer.created_at.desc())
+        .all()
+    )
 
 
 @router.get("/interviewers/{interviewer_id}", response_model=InterviewerResponse)

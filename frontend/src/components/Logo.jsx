@@ -56,22 +56,24 @@ export default function Logo({ size = 38, showText = true, subtitle = "AI-Powere
       {showText && (
         <div style={{ textAlign: 'left' }}>
           <div style={{
-            fontSize: `${Math.round(size * 0.52)}px`,
-            fontWeight: '800',
-            letterSpacing: '-0.02em',
-            lineHeight: 1.1,
-            color: '#f0f7f7'
+            fontFamily: 'var(--font-brand)',
+            fontSize: `${Math.round(size * 0.6)}px`,
+            fontWeight: '900',
+            letterSpacing: '-0.025em',
+            lineHeight: 1.05,
+            color: '#ffffff',
+            textShadow: '0 2px 10px rgba(2, 10, 11, 0.45)'
           }}>
-            Sign<span style={{ color: '#88b8ba', fontWeight: '700' }}>Bridge</span>
+            Sign<span style={{ color: '#9ccfd0' }}>Bridge</span>
           </div>
           {subtitle && (
             <div style={{
-              fontSize: '11px',
-              fontWeight: '600',
-              color: '#88a9ab',
-              letterSpacing: '0.04em',
+              fontSize: '10px',
+              fontWeight: '700',
+              color: '#c2dcdd',
+              letterSpacing: '0.09em',
               textTransform: 'uppercase',
-              marginTop: '2px'
+              marginTop: '3px'
             }}>
               {subtitle}
             </div>

@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { GraduationCap, Sparkles, Video, Calendar, FileText, CheckCircle2, User, ArrowRight, RotateCw } from 'lucide-react';
+import { GraduationCap, Sparkles, Video, Calendar, FileText, CheckCircle2, User, ArrowRight, RotateCw, Clock, Lock } from 'lucide-react';
 import { interviewsApi, authApi, systemApi, usersApi } from '../api';
+import {
+  getSyncedNowMs,
+  setServerClockOffset,
+  formatTimeRange,
+  getInterviewWindowStatus,
+} from '../utils/timeUtils';
 
 export default function CandidateDashboard({ user, onJoinInterview, onViewResults }) {
   const [profile, setProfile] = useState(null);
@@ -10,16 +16,28 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
   const [showPracticeSessions, setShowPracticeSessions] = useState(false);
   const [signClasses, setSignClasses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [nowMs, setNowMs] = useState(getSyncedNowMs());
 
-  async function loadData() {
+  useEffect(() => {
+    const tick = setInterval(() => setNowMs(getSyncedNowMs()), 1000);
+    return () => clearInterval(tick);
+  }, []);
+
+  async function loadData(silent = false) {
     try {
-      setLoading(true);
-      const [meRes, candidatesRes, signsRes, allInterviews] = await Promise.all([
+      if (!silent) setLoading(true);
+      const [meRes, candidatesRes, signsRes, allInterviews, timeRes] = await Promise.all([
         authApi.me().catch(() => null),
         usersApi.listCandidates().catch(() => []),
         systemApi.signClasses().catch(() => []),
         interviewsApi.list().catch(() => []),
+        systemApi.time().catch(() => null),
       ]);
+
+      if (timeRes?.epoch_ms) {
+        setServerClockOffset(timeRes.epoch_ms);
+        setNowMs(getSyncedNowMs());
+      }
 
       let cid = meRes?.profile?.candidate_id;
       if (!cid && candidatesRes?.length > 0) {
@@ -50,17 +68,24 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
     } catch (err) {
       console.error('Failed to load candidate dashboard:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }
 
   useEffect(() => {
     loadData();
+    const poll = setInterval(() => loadData(true), 10000);
+    const onFocus = () => loadData(true);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(poll);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [user]);
 
   return (
     <div className="fade-in" style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 16px' }}>
-      {/* Frosted Forest Spruce Hero Glass Banner */}
+      {/* Transparent Liquid-Glass Hero Banner */}
       <div className="glass-panel" style={{
         padding: '30px 34px',
         marginBottom: '26px',
@@ -69,9 +94,11 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: '20px',
-        background: 'rgba(7, 27, 30, 0.78)',
-        border: '1px solid rgba(136, 184, 186, 0.3)',
-        boxShadow: '0 24px 56px -12px rgba(2, 10, 11, 0.7)'
+        background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(6, 26, 29, 0.56) 100%)',
+        backdropFilter: 'blur(26px) saturate(165%)',
+        WebkitBackdropFilter: 'blur(26px) saturate(165%)',
+        border: '1px solid rgba(255, 255, 255, 0.18)',
+        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 24px 56px -12px rgba(2, 10, 11, 0.65)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
           <div style={{
@@ -90,7 +117,7 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '24px', fontWeight: '800', color: '#f0f7f7', margin: 0, letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontFamily: 'var(--font-brand)', fontSize: '25px', fontWeight: '800', color: '#f0f7f7', margin: 0, letterSpacing: '-0.02em' }}>
                 {user.full_name}
               </h1>
               <span className="glass-pill pill-dark">
@@ -225,7 +252,7 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h2 style={{ fontSize: '19px', fontWeight: '800', color: '#f0f7f7', margin: 0 }}>
+              <h2 style={{ fontFamily: 'var(--font-brand)', fontSize: '20px', fontWeight: '800', color: '#f0f7f7', margin: 0 }}>
                 Your Scheduled Video Interviews
               </h2>
               <span className="glass-pill pill-dark" style={{ fontSize: '11px' }}>
@@ -299,82 +326,130 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {interviews.map((interview) => (
-              <div
-                key={interview.id}
-                className="glass-panel glass-card-interactive"
-                style={{
-                  background: 'rgba(11, 38, 42, 0.65)',
-                  borderRadius: '14px',
-                  padding: '18px 24px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '16px',
-                  border: '1px solid rgba(52, 211, 153, 0.35)',
-                  boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)'
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#f0f7f7', margin: 0 }}>
-                      {interview.title}
-                    </h3>
-                    <span className="glass-pill pill-dark" style={{ background: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7', border: '1px solid rgba(52, 211, 153, 0.4)' }}>
-                      <span className="pulse-dot" style={{ background: '#10b981' }} />
-                      Scheduled For You
-                    </span>
-                    <span className="glass-pill pill-dark">
-                      {interview.status}
-                    </span>
-                  </div>
+            {interviews.map((interview) => {
+              const win = getInterviewWindowStatus(interview, nowMs);
+              const isLive = win.phase === 'active';
+              const isUpcoming = win.phase === 'upcoming';
 
-                  <div style={{ fontSize: '13px', color: '#c2dcdd', marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
-                    <span>Interviewer: <strong style={{ color: '#ffffff' }}>{interview.interviewer?.user?.full_name || 'Technical Interviewer'}</strong></span>
-                    <span>Duration: <strong style={{ color: '#ffffff' }}>{interview.duration_minutes} min</strong></span>
-                    <span>Room: <code style={{ color: '#ffffff', background: 'rgba(5, 21, 23, 0.8)', border: '1px solid rgba(136, 184, 186, 0.3)', padding: '2px 8px', borderRadius: '6px', fontWeight: '700', fontFamily: 'monospace' }}>{interview.meeting_room_id}</code></span>
-                  </div>
-
-                  {interview.notes && (
-                    <div style={{ fontSize: '12px', color: '#88a9ab', marginTop: '6px', fontStyle: 'italic' }}>
-                      Note: {interview.notes}
+              return (
+                <div
+                  key={interview.id}
+                  className="glass-panel glass-card-interactive"
+                  style={{
+                    background: 'rgba(11, 38, 42, 0.65)',
+                    borderRadius: '14px',
+                    padding: '18px 24px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '16px',
+                    border: isLive
+                      ? '1px solid rgba(52, 211, 153, 0.5)'
+                      : '1px solid rgba(136, 184, 186, 0.25)',
+                    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)'
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#f0f7f7', margin: 0 }}>
+                        {interview.title}
+                      </h3>
+                      <span
+                        className="glass-pill pill-dark"
+                        style={{
+                          background: isLive
+                            ? 'rgba(16, 185, 129, 0.2)'
+                            : isUpcoming
+                              ? 'rgba(245, 158, 11, 0.2)'
+                              : 'rgba(100, 116, 139, 0.2)',
+                          color: isLive ? '#6ee7b7' : isUpcoming ? '#fde68a' : '#cbd5e1',
+                          border: `1px solid ${
+                            isLive
+                              ? 'rgba(52, 211, 153, 0.4)'
+                              : isUpcoming
+                                ? 'rgba(245, 158, 11, 0.4)'
+                                : 'rgba(148, 163, 184, 0.3)'
+                          }`
+                        }}
+                      >
+                        <span
+                          className="pulse-dot"
+                          style={{ background: isLive ? '#10b981' : isUpcoming ? '#f59e0b' : '#94a3b8' }}
+                        />
+                        {win.label}
+                      </span>
                     </div>
-                  )}
-                </div>
 
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  <button
-                    type="button"
-                    onClick={() => onJoinInterview(interview)}
-                    className="glass-btn glass-btn-primary"
-                    style={{
-                      padding: '10px 20px',
-                      borderRadius: '10px',
-                      fontSize: '13px',
-                      fontWeight: '700'
-                    }}
-                  >
-                    <Video size={15} />
-                    <span>Join Room</span>
-                  </button>
+                    <div style={{ fontSize: '13px', color: '#c2dcdd', marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
+                      <span>Interviewer: <strong style={{ color: '#ffffff' }}>{interview.interviewer?.user?.full_name || 'Technical Interviewer'}</strong></span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <Clock size={13} color="#88b8ba" />
+                        <strong style={{ color: '#ffffff' }}>{formatTimeRange(interview.scheduled_start, interview.duration_minutes)}</strong> ({interview.duration_minutes}m)
+                      </span>
+                      <span>Room: <code style={{ color: '#ffffff', background: 'rgba(5, 21, 23, 0.8)', border: '1px solid rgba(136, 184, 186, 0.3)', padding: '2px 8px', borderRadius: '6px', fontWeight: '700', fontFamily: 'monospace' }}>{interview.meeting_room_id}</code></span>
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onViewResults(interview)}
-                    className="glass-btn"
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: '10px',
-                      fontSize: '13px'
-                    }}
-                  >
-                    <FileText size={15} />
-                    <span>Transcripts</span>
-                  </button>
+                    {interview.notes && (
+                      <div style={{ fontSize: '12px', color: '#88a9ab', marginTop: '6px', fontStyle: 'italic' }}>
+                        Note: {interview.notes}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    {win.canJoin ? (
+                      <button
+                        type="button"
+                        onClick={() => onJoinInterview(interview)}
+                        className="glass-btn glass-btn-primary"
+                        style={{
+                          padding: '10px 20px',
+                          borderRadius: '10px',
+                          fontSize: '13px',
+                          fontWeight: '700'
+                        }}
+                      >
+                        <Video size={15} />
+                        <span>Join Room</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        className="glass-btn"
+                        title={`Room access opens strictly during scheduled window: ${formatTimeRange(interview.scheduled_start, interview.duration_minutes)}`}
+                        style={{
+                          padding: '10px 16px',
+                          borderRadius: '10px',
+                          fontSize: '12px',
+                          fontWeight: '700',
+                          opacity: 0.55,
+                          cursor: 'not-allowed'
+                        }}
+                      >
+                        <Lock size={14} />
+                        <span>{isUpcoming ? win.label : 'Window Closed'}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onViewResults(interview)}
+                      className="glass-btn"
+                      style={{
+                        padding: '10px 18px',
+                        borderRadius: '10px',
+                        fontSize: '13px'
+                      }}
+                    >
+                      <FileText size={15} />
+                      <span>Transcripts</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -386,40 +461,44 @@ export default function CandidateDashboard({ user, onJoinInterview, onViewResult
               <span>Available Demo & Practice Sessions (for audio, speaker & camera test)</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {allInterviewsList.map((interview) => (
-                <div
-                  key={`practice_${interview.id}`}
-                  className="glass-panel"
-                  style={{
-                    padding: '12px 18px',
-                    borderRadius: '10px',
-                    background: 'rgba(8, 28, 31, 0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    border: '1px solid rgba(136, 184, 186, 0.18)'
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: '700', color: '#f0f7f7', fontSize: '14px' }}>
-                      {interview.title}
-                    </div>
-                    <div style={{ fontSize: '11px', color: '#88a9ab', marginTop: '2px' }}>
-                      Room: <code>{interview.meeting_room_id}</code> • Candidate: {interview.candidate?.user?.email || interview.candidate_id}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onJoinInterview(interview)}
-                    className="glass-btn glass-btn-primary"
-                    style={{ padding: '6px 14px', fontSize: '12px' }}
+              {allInterviewsList.map((interview) => {
+                const win = getInterviewWindowStatus(interview, nowMs);
+                return (
+                  <div
+                    key={`practice_${interview.id}`}
+                    className="glass-panel"
+                    style={{
+                      padding: '12px 18px',
+                      borderRadius: '10px',
+                      background: 'rgba(8, 28, 31, 0.5)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      border: '1px solid rgba(136, 184, 186, 0.18)'
+                    }}
                   >
-                    <Video size={13} />
-                    <span>Practice in Room</span>
-                  </button>
-                </div>
-              ))}
+                    <div>
+                      <div style={{ fontWeight: '700', color: '#f0f7f7', fontSize: '14px' }}>
+                        {interview.title}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#88a9ab', marginTop: '2px' }}>
+                        Room: <code>{interview.meeting_room_id}</code> • {formatTimeRange(interview.scheduled_start, interview.duration_minutes)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!win.canJoin}
+                      onClick={() => onJoinInterview(interview)}
+                      className={`glass-btn ${win.canJoin ? 'glass-btn-primary' : ''}`}
+                      style={{ padding: '6px 14px', fontSize: '12px', opacity: win.canJoin ? 1 : 0.5, cursor: win.canJoin ? 'pointer' : 'not-allowed' }}
+                    >
+                      {win.canJoin ? <Video size={13} /> : <Lock size={13} />}
+                      <span>{win.canJoin ? 'Join Active Room' : win.label}</span>
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

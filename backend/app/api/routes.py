@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -17,17 +18,19 @@ from backend.app.api.interviews import router as interviews_router, list_intervi
 from backend.app.api.transcripts import router as transcripts_router
 from backend.app.api.questions import router as questions_router
 from backend.app.api.signaling import router as signaling_router
+from backend.app.api.ai import router as ai_router
 
 router = APIRouter()
 settings = get_settings()
 
-# Mount Phase 3 CRUD & Phase 6 WebRTC sub-routers
+# Mount Phase 3 CRUD, Phase 6 WebRTC & Phase 7 AI sub-routers
 router.include_router(auth_router)
 router.include_router(users_router)
 router.include_router(interviews_router)
 router.include_router(transcripts_router)
 router.include_router(questions_router)
 router.include_router(signaling_router)
+router.include_router(ai_router)
 
 
 # --- System & Phase 1/2 Compatibility Endpoints ---
@@ -44,16 +47,29 @@ def get_health(db: Session = Depends(get_db)):
     except Exception:
         db_connected = False
 
+    now_utc = datetime.now(timezone.utc)
     return {
         "status": "healthy" if db_connected else "degraded",
         "app_name": settings.APP_NAME,
         "environment": settings.APP_ENV,
+        "server_time": now_utc.isoformat(),
+        "epoch_ms": int(now_utc.timestamp() * 1000),
         "database": {
             "connected": db_connected,
             "dialect": dialect_name,
         },
-        "phase": "Phase 1, 2 & 3 Complete (Auth, Users, Interviews, Transcripts CRUD)",
+        "phase": "Phase 1-8 Complete (Setup, DB, CRUD, UI, Integration, WebRTC, ISL AI, Bidirectional Comms)",
         "message": "SignBridge Backend API is operational.",
+    }
+
+
+@router.get("/time", tags=["System"])
+def get_server_time():
+    """Return authoritative UTC server timestamp for synchronizing real-time interview clocks across devices."""
+    now_utc = datetime.now(timezone.utc)
+    return {
+        "server_time": now_utc.isoformat(),
+        "epoch_ms": int(now_utc.timestamp() * 1000),
     }
 
 
@@ -128,10 +144,11 @@ def list_model_versions(db: Session = Depends(get_db)):
         {
             "id": m.id,
             "version_tag": m.version_tag,
-            "model_architecture": m.model_architecture,
-            "validation_accuracy": m.validation_accuracy,
+            "model_type": m.model_type,
+            "weights_path_or_url": m.weights_path_or_url,
+            "accuracy_metrics": m.accuracy_metrics,
             "is_active": m.is_active,
-            "created_at": m.created_at,
+            "deployed_at": m.deployed_at,
         }
         for m in models
     ]

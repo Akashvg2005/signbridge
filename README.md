@@ -14,7 +14,8 @@
 | **Phase 4** | Frontend Core (Login, dashboard, interview, results screens) | **Completed** | Candidate & interviewer can log in, view role-based dashboards, enter dual-pane room, and inspect transcripts |
 | **Phase 5** | Integration (Wire React, FastAPI, PostgreSQL end-to-end) | **Completed** | Creating an interview persists to DB and reloads correctly; 20/20 automated integration tests pass |
 | **Phase 6** | Video (WebRTC in the interview room) | **Completed** | Dual-pane WebRTC P2P audio/video streaming enabled; two browser tabs can see/hear each other live |
-| **Phase 7** | AI — Isolated Signs (MediaPipe + small labelled dataset) | Next Up | Candidate performs sign from vocabulary; correct text + confidence appears within ~1s |
+| **Phase 7** | AI — Isolated Signs (MediaPipe + `Abs6187/isl-models` Hierarchical Transformer) | **Completed** | Candidate performs sign from 28-class ISL vocabulary; live MediaPipe + Gated Two-Stream Transformer streams `[CC]` text, confidence & DB prediction within ~1s (29/29 tests pass) |
+| **Phase 8** | Bidirectional Communication (Live Speech-to-Caption + Optional TTS + Confidence UI) | **Completed** | Interviewer speech auto-streams live interim/final captions to Candidate; Candidate signs appear as Interviewer `[CC]` text with confidence flags and optional SpeechSynthesis TTS audio |
 
 ---
 

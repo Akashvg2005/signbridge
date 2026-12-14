@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_serializer
 from backend.app.schemas.candidate import CandidateResponse
 from backend.app.schemas.interviewer import InterviewerResponse
 from backend.app.schemas.question import InterviewQuestionResponse
@@ -40,3 +40,10 @@ class InterviewResponse(InterviewBase):
     interview_questions: List[InterviewQuestionResponse] = []
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_serializer("scheduled_start", "created_at", "updated_at")
+    def serialize_utc_datetime(self, dt: datetime) -> str:
+        """Ensure SQLite naive datetimes are serialized with explicit UTC timezone."""
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()

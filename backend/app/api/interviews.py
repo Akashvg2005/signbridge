@@ -1,4 +1,5 @@
 import uuid
+from datetime import timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -52,11 +53,17 @@ def create_interview(interview_in: InterviewCreate, db: Session = Depends(get_db
             detail=f"Meeting room ID '{room_id}' is already assigned",
         )
 
+    sched_start = interview_in.scheduled_start
+    if sched_start.tzinfo is not None:
+        sched_start = sched_start.astimezone(timezone.utc)
+    else:
+        sched_start = sched_start.replace(tzinfo=timezone.utc)
+
     new_interview = Interview(
         title=interview_in.title,
         candidate_id=interview_in.candidate_id,
         interviewer_id=interview_in.interviewer_id,
-        scheduled_start=interview_in.scheduled_start,
+        scheduled_start=sched_start,
         duration_minutes=interview_in.duration_minutes,
         status=interview_in.status,
         meeting_room_id=room_id,
@@ -147,6 +154,8 @@ def update_interview(
         )
 
     for field, val in update_in.model_dump(exclude_unset=True).items():
+        if field == "scheduled_start" and val is not None:
+            val = val.astimezone(timezone.utc) if val.tzinfo is not None else val.replace(tzinfo=timezone.utc)
         setattr(interview, field, val)
 
     db.commit()
